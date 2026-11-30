@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+**/logs/
+**/appsettings.*.local.json
+**/config/appsettings.Development.json
+EduNestIO.Tests/

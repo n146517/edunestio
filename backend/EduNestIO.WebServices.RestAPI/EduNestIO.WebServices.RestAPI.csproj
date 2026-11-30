@@ -27,6 +27,7 @@
     <ProjectReference Include="..\EduNestIO.WebServices.Business\EduNestIO.WebServices.Business.csproj" />
     <ProjectReference Include="..\EduNestIO.WebServices.DataAccess\EduNestIO.WebServices.DataAccess.csproj" />
     <ProjectReference Include="..\EduNestIO.Common\EduNestIO.Common.csproj" />
+    <ProjectReference Include="..\EduNestIO.Cache.Service\EduNestIO.Cache.Service.csproj" />
   </ItemGroup>
 
   <ItemGroup>

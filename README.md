@@ -25,6 +25,7 @@ Controller  ──►  BL (Business)  ──►  DA (DataAccess)  ──►  Pos
 ```
 backend/
   EduNestIO.slnx
+  EduNestIO.Cache.Service/        # Redis cache service (ICacheService, options, DI extension)
   EduNestIO.Common/               # DbMaster, DBBase, DBUtil, LogWriter, DTOs/VOs, enums, security
   EduNestIO.WebServices.DataAccess/   # *DA.cs (call stored functions), DAHelper
   EduNestIO.WebServices.Business/     # *BL.cs, DBManagerDA (factory + DAType), DevSeedBL
@@ -132,3 +133,25 @@ Details in [`docs/implementation-status.md`](docs/implementation-status.md).
 - [`docs/security-and-privacy.md`](docs/security-and-privacy.md)
 - [`docs/test-plan.md`](docs/test-plan.md)
 - [`docs/implementation-status.md`](docs/implementation-status.md)
+
+## Docker (full stack)
+```powershell
+Copy-Item .env.example .env      # then set the CHANGE_ME values
+docker compose up --build
+```
+| Service | URL / port | Notes |
+|---|---|---|
+| web (nginx + Angular) | http://localhost:8080 | proxies `/api/` to the API |
+| api (ASP.NET Core) | http://localhost:5022 | `GET /api/status` is the health check |
+| db (PostgreSQL 16) | 127.0.0.1:5432 | `database/docker-init.sh` applies base scripts + all modules on first start |
+| redis (7) | 127.0.0.1:6379 | password protected, no persistence, 128mb `allkeys-lru` |
+
+To re-run DB scripts, remove the volume: `docker compose down -v`.
+
+## Redis caching design
+Redis is a cache in front of PostgreSQL, never a source of truth, and it is optional.
+- Redis lives in its own project, `backend/EduNestIO.Cache.Service` (same shape as the reference `Secure.WeaveIT.Tenant.Service`): `ICacheService`, `EduNestCacheServiceOptions`, `RedisCacheService`, `NullCacheService` and the DI extension `AddEduNestCacheService(...)`. It has no dependency on the other EduNestIO projects. `Startup` registers it as a singleton; `NullCacheService` is used when `Redis:Connection` is empty.
+- **Fail-open:** Redis errors and timeouts (300 ms) are logged and treated as a cache miss, so a Redis outage slows requests but does not break them. `/api/status` reports `cache: up | down | disabled`.
+- **Session validation:** `AuthBL.ValidateToken` checks Redis first and falls back to `core.fn_validate_session`. Keys are `edunestio:session:<sha256(token)>` (the raw token is never stored). Only successful validations are cached, for `Redis:SessionCacheSeconds` (default 30).
+- **Staleness trade-off:** role changes or session revocations made directly in the database take up to that many seconds to apply. Set `Redis__SessionCacheSeconds=0` to disable session caching. `AuthBL.InvalidateToken(token)` removes a single token immediately (no logout endpoint exists yet to call it).
+- Config: `Redis__Connection`, `Redis__InstanceName`, `Redis__SessionCacheSeconds`, `Redis__CommandTimeoutMs` (see `.env.example`).

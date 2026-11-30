@@ -1,3 +1,4 @@
+using EduNestIO.Cache.Service;
 using EduNestIO.Common;
 using EduNestIO.Common.Logging;
 using EduNestIO.WebServices.Business;
@@ -47,6 +48,16 @@ public class Startup
     {
         services.AddSingleton<IConfigurationRoot>(ConfigurationRoot);
         services.AddHttpContextAccessor();
+
+        // Redis cache service (separate project). Empty Redis:Connection => no-op cache.
+        services.AddEduNestCacheService(o =>
+        {
+            o.Connection = ConfigurationRoot["Redis:Connection"]
+                           ?? Environment.GetEnvironmentVariable("EDUNESTIO_REDIS_CONNECTION");
+            o.InstanceName = ConfigurationRoot["Redis:InstanceName"] ?? o.InstanceName;
+            o.SessionCacheSeconds = ConfigurationRoot.GetValue("Redis:SessionCacheSeconds", o.SessionCacheSeconds);
+            o.CommandTimeoutMs = ConfigurationRoot.GetValue("Redis:CommandTimeoutMs", o.CommandTimeoutMs);
+        });
 
         services.AddControllers(options =>
         {

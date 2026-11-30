@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using EduNestIO.Cache.Service;
 using EduNestIO.Common.Security;
 using EduNestIO.WebServices.Business;
 using Microsoft.AspNetCore.Authentication;
@@ -18,12 +19,19 @@ public sealed class TokenAuthenticationHandler : AuthenticationHandler<Authentic
 {
     public const string SchemeName = "EduNestToken";
 
+    private readonly ICacheService _cache;
+    private readonly EduNestCacheServiceOptions _cacheOptions;
+
     public TokenAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger,
-        UrlEncoder encoder)
+        UrlEncoder encoder,
+        ICacheService cache,
+        EduNestCacheServiceOptions cacheOptions)
         : base(options, logger, encoder)
     {
+        _cache = cache;
+        _cacheOptions = cacheOptions;
     }
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -46,7 +54,7 @@ public sealed class TokenAuthenticationHandler : AuthenticationHandler<Authentic
         UserContext? ctx;
         try
         {
-            ctx = new AuthBL().ValidateToken(token);
+            ctx = new AuthBL(_cache, _cacheOptions.SessionCacheSeconds).ValidateToken(token);
         }
         catch
         {

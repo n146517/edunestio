@@ -1,4 +1,5 @@
 using EduNestIO.Common;
+using EduNestIO.Cache.Service;
 using EduNestIO.Common.DTOs;
 using EduNestIO.Common.Logging;
 using EduNestIO.Common.Security;
@@ -17,6 +18,18 @@ namespace EduNestIO.WebServices.Business;
 public class AuthBL
 {
     private const int SessionMinutes = 480;
+
+    private readonly ICacheService _cache;
+    private readonly TimeSpan _sessionCacheTtl;
+
+    /// <summary>No caching: every validation goes to the database.</summary>
+    public AuthBL() : this(new NullCacheService(), 0) { }
+
+    public AuthBL(ICacheService cache, int sessionCacheSeconds)
+    {
+        _cache = cache;
+        _sessionCacheTtl = TimeSpan.FromSeconds(Math.Max(0, sessionCacheSeconds));
+    }
 
     public (ResultCodes code, LoginResultDTO? result) Login(LoginVO vo)
     {
@@ -82,6 +95,28 @@ public class AuthBL
 
     /// <summary>Validates a bearer token and returns the caller's security context, or null.</summary>
     public UserContext? ValidateToken(string token)
+    {
+        // Read-through cache: only successful validations are cached, keyed by a hash of
+        // the token (the raw token is never stored in Redis). Staleness is bounded by
+        // Redis:SessionCacheSeconds.
+        var cacheKey = _sessionCacheTtl > TimeSpan.Zero && _cache.IsEnabled ? SessionCacheKey(token) : null;
+        if (cacheKey is not null)
+        {
+            var hit = _cache.Get<UserContext>(cacheKey);
+            if (hit is not null) return hit;
+        }
+        var ctx = ValidateTokenFromDb(token);
+        if (ctx is not null && cacheKey is not null) _cache.Set(cacheKey, ctx, _sessionCacheTtl);
+        return ctx;
+    }
+
+    /// <summary>Drops a token from the cache (for logout / forced revocation).</summary>
+    public void InvalidateToken(string token) => _cache.Remove(SessionCacheKey(token));
+
+    private static string SessionCacheKey(string token) =>
+        "session:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
+
+    private UserContext? ValidateTokenFromDb(string token)
     {
         AuthDA? da = null;
         try
