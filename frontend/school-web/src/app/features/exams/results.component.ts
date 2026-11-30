@@ -1,13 +1,14 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
-import { ExamService } from '../../core/services/exam.service';
-import { AcademicService } from '../../core/services/academic.service';
+import { ExamService } from './data/exam.service';
+import { AcademicService } from '../academic/data/academic.service';
 import { AuthStore } from '../../core/auth/auth.store';
-import { AcademicYearStore } from '../../core/state/academic-year.store';
+import { AcademicYearStore } from '../academic/data/academic-year.store';
 import { NotificationService } from '../../core/services/notification.service';
 import { Exam, ResultPreview, Section } from '../../core/models/api.models';
 import { ExamTabsComponent } from './exam-tabs.component';
+import { ConfirmService } from '../../shared/ui/confirm.service';
 
 /** Result preview + publish (screens 7-8). */
 @Component({
@@ -18,6 +19,7 @@ import { ExamTabsComponent } from './exam-tabs.component';
 })
 export class ResultsComponent {
   private readonly api = inject(ExamService);
+  private readonly dialog = inject(ConfirmService);
   private readonly academic = inject(AcademicService);
   private readonly notify = inject(NotificationService);
   protected readonly store = inject(AuthStore);
@@ -144,10 +146,10 @@ export class ResultsComponent {
   }
 
   /** Unpublish: hide results/report cards again (e.g. to correct a mistake). */
-  protected unpublish(): void {
+  protected async unpublish(): Promise<void> {
     const exam = this.selectedExam();
     if (!exam) return;
-    if (!confirm(`Unpublish "${exam.name}"? Report cards will be hidden until you publish again.`)) return;
+    if (!(await this.dialog.yes('Unpublish results?', `Report cards of "${exam.name}" will be hidden until you publish again.`, { tone: 'warning', confirmText: 'Unpublish' }))) return;
     this.publishing.set(true);
     this.api.publish(exam.exam_id, false, false).subscribe({
       next: (res) => {

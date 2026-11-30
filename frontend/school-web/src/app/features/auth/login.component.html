@@ -1,27 +1,82 @@
-<div class="login">
-  <form class="login__card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <img src="logo.svg" alt="EduNestIO" height="40" class="login__logo" />
-    <h1>Sign in</h1>
-    <p class="login__subtitle">School Management SaaS</p>
+<div class="lg">
+  <!-- Left: brand panel -->
+  <aside class="lg__brand" aria-hidden="true">
+    <div class="lg__brandtop">
+      <img src="logo-mark.svg" alt="" width="40" height="40" />
+      <span>EduNestIO</span>
+    </div>
 
-    <label class="field">
-      <span class="field__label">Username</span>
-      <input type="text" formControlName="username" autocomplete="username" />
-      @if (form.controls.username.touched && form.controls.username.invalid) {
-        <span class="field__error">Username is required.</span>
+    <div class="lg__pitch">
+      <span class="lg__eyebrow">School Management Platform</span>
+      <h2>Run your whole school<br />from one place.</h2>
+      <p>Students, fees, attendance, exams, staff and parents. Everything stays in sync, every day.</p>
+      <ul class="lg__features">
+        <li><span>🎓</span><div><b>Students &amp; admissions</b><small>Enquiry to admission in a few clicks</small></div></li>
+        <li><span>💳</span><div><b>Fees &amp; online payments</b><small>Receipts on WhatsApp, dues at a glance</small></div></li>
+        <li><span>📊</span><div><b>Exams &amp; report cards</b><small>Marks entry, results and PDF report cards</small></div></li>
+        <li><span>🧑‍🏫</span><div><b>Staff, payroll &amp; leave</b><small>Self-attendance, salary slips and approvals</small></div></li>
+      </ul>
+    </div>
+
+    <div class="lg__stats">
+      <div><b>24×7</b><small>Parent &amp; student portal</small></div>
+      <div><b>5</b><small>PDF document styles</small></div>
+      <div><b>100%</b><small>Data isolated per school</small></div>
+    </div>
+    <i class="lg__orb lg__orb--1"></i><i class="lg__orb lg__orb--2"></i><i class="lg__grid"></i>
+  </aside>
+
+  <!-- Right: form -->
+  <main class="lg__main">
+    <form class="lg__card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="lg__mobilebrand"><img src="logo-mark.svg" alt="" width="34" height="34" /><span>EduNestIO</span></div>
+      <h1>Welcome back 👋</h1>
+      <p class="lg__sub">Sign in to your school account to continue.</p>
+
+      <label class="fld">
+        <span class="fld__label">Username</span>
+        <span class="fld__box" [class.fld__box--bad]="bad('username')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>
+          <input type="text" formControlName="username" autocomplete="username" placeholder="e.g. riverdale.admin" maxlength="150" />
+        </span>
+        @if (bad('username')) { <span class="fld__err">Username is required.</span> }
+      </label>
+
+      <label class="fld">
+        <span class="fld__label">Password</span>
+        <span class="fld__box" [class.fld__box--bad]="bad('password')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>
+          <input [type]="showPwd() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" placeholder="Your password" maxlength="200"
+                 (keyup)="capsOn.set($any($event).getModifierState?.('CapsLock') ?? false)" />
+          <button type="button" class="fld__eye" (click)="showPwd.set(!showPwd())" [attr.aria-label]="showPwd() ? 'Hide password' : 'Show password'">
+            {{ showPwd() ? 'Hide' : 'Show' }}
+          </button>
+        </span>
+        @if (bad('password')) { <span class="fld__err">Password is required.</span> }
+        @else if (capsOn()) { <span class="fld__warn">Caps Lock is on.</span> }
+      </label>
+
+      @if (error()) { <div class="lg__alert" role="alert">{{ error() }}</div> }
+
+      <button type="submit" class="lg__btn" [disabled]="submitting()">
+        @if (submitting()) { <span class="spin" aria-hidden="true"></span> Signing in… } @else { Sign in → }
+      </button>
+
+      @if (showDemo) {
+        <div class="demo">
+          <div class="demo__head"><b>Demo logins</b><small>Click one to fill · password <code>Demo&#64;12345</code></small></div>
+          <div class="demo__grid">
+            @for (d of demo; track d.username) {
+              <button type="button" class="demo__item" [class.demo__item--on]="form.controls.username.value === d.username" (click)="useDemo(d.username)">
+                <span class="demo__ic">{{ d.icon }}</span>
+                <span class="demo__t"><b>{{ d.role }}</b><small>{{ d.username }}</small></span>
+              </button>
+            }
+          </div>
+        </div>
       }
-    </label>
 
-    <label class="field">
-      <span class="field__label">Password</span>
-      <input type="password" formControlName="password" autocomplete="current-password" />
-      @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="field__error">Password is required.</span>
-      }
-    </label>
-
-    <button type="submit" class="btn btn--primary" [disabled]="submitting()">
-      {{ submitting() ? 'Signing in…' : 'Sign in' }}
-    </button>
-  </form>
+      <p class="lg__foot">© {{ year }} EduNestIO · Secure sign-in</p>
+    </form>
+  </main>
 </div>

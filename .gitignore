@@ -31,3 +31,7 @@ Thumbs.db
 # Local environment-specific settings (may contain secrets like the DB password)
 **/config/appsettings.Development.json
 **/config/appsettings.Local.json
+
+# ---- Logs ----
+logs/
+*.log

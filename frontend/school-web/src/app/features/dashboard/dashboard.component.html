@@ -1,44 +1,239 @@
-<h1>Dashboard</h1>
-<p class="muted">Signed in as {{ store.fullName() ?? store.username() }} — {{ store.tenantName() ?? 'Platform' }}</p>
-
-<section class="card">
-  <h2>API status</h2>
-
-  @switch (state()) {
-    @case ('loading') {
-      <p>Checking API…</p>
+<div class="ux">
+  <section class="hero">
+    <div>
+      <span class="hero__eyebrow">{{ now | date: 'EEEE, dd MMMM yyyy' }}</span>
+      <h1>{{ greeting() }}, {{ (teacher()?.teacher?.name ?? store.fullName() ?? store.username()) }} 👋</h1>
+      <p>{{ (teacher()?.my_position ?? admin()?.my_position) ? (teacher()?.my_position ?? admin()?.my_position) + ' · ' : '' }}{{ store.tenantName() ?? 'EduNestIO' }}</p>
+    </div>
+    @if (admin(); as d) {
+      @if (!staffHome()) {
+      <div class="hero__stat">
+        <div><b>{{ d.students.total }}</b><span>Students</span></div>
+        <div><b>{{ d.teachers.active }}</b><span>Teachers</span></div>
+        <div><b>{{ d.attendance_today.percent !== null ? d.attendance_today.percent + '%' : '—' }}</b><span>Present today</span></div>
+      </div>
+      }
     }
-    @case ('success') {
-      <dl class="status">
-        <div><dt>Status</dt><dd class="ok">{{ status()?.status }}</dd></div>
-        <div><dt>Service</dt><dd>{{ status()?.service }}</dd></div>
-        <div><dt>Server time (UTC)</dt><dd>{{ status()?.server_time_utc }}</dd></div>
-      </dl>
+    @if (teacher(); as t) {
+      <div class="hero__stat">
+        <div><b>{{ t.today_periods.length }}</b><span>Periods today</span></div>
+        <div><b>{{ t.assignments.to_grade }}</b><span>To grade</span></div>
+        <div><b>{{ t.weekly_periods }}</b><span>Per week</span></div>
+      </div>
     }
-    @case ('error') {
-      <p class="error">Could not reach the API.</p>
-      <button type="button" class="btn" (click)="loadStatus()">Retry</button>
+  </section>
+
+  @if (links.length) {
+    <h2 class="sec">Quick actions</h2>
+    <nav class="qa" aria-label="Quick actions">
+      @for (l of links; track l.label) { <a [routerLink]="l.route"><span class="qa__ic" aria-hidden="true">{{ l.icon }}</span><span class="qa__t">{{ l.label }}</span><span class="qa__go" aria-hidden="true">→</span></a> }
+    </nav>
+  }
+
+  <app-upcoming-holidays />
+
+  @if (failed()) {
+    <div class="card empty"><div class="empty__ic">📡</div><h3>Could not load the dashboard</h3><button type="button" class="btn btn--primary" (click)="load()">Retry</button></div>
+  } @else if (!data()) {
+    <div class="skeleton">Loading your dashboard…</div>
+  }
+
+  <!-- ===================== SCHOOL OVERVIEW ===================== -->
+  @if (admin(); as d) {
+    @if (d.has_staff_profile) {
+      <article class="card" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+        <div>
+          <small class="muted">MY ATTENDANCE TODAY{{ d.my_position ? ' · ' + d.my_position : '' }}</small>
+          @if (d.my_attendance; as a) { <h3 style="margin:.2rem 0">{{ a.status === 'HalfDay' ? 'Half day' : a.status }}{{ a.check_in ? ' · ' + a.check_in.slice(0, 5) : '' }}</h3> }
+          @else if (d.is_sunday) { <h3 style="margin:.2rem 0">Weekly off</h3> }
+          @else if (d.self_attendance === false) { <h3 style="margin:.2rem 0">Marked by the admin</h3> }
+          @else { <h3 style="margin:.2rem 0">Not marked yet</h3><p class="muted">Mark yourself present so the admin knows you are in.</p> }
+        </div>
+        <div class="row-gap">
+          <a class="btn" routerLink="/my-teacher-leaves">🏖️ My leave @if (d.my_pending_leaves) { <span class="chip chip--warn">{{ d.my_pending_leaves }} pending</span> }</a>
+          <a class="btn btn--primary" routerLink="/my-staff-attendance">{{ d.my_attendance ? 'View / change' : '✅ Mark attendance' }}</a>
+        </div>
+      </article>
+    }
+    @if (staffHome()) {
+      <article class="card">
+        <h3>Upcoming activities</h3>
+        <ul class="timeline">
+          @for (a of d.activities; track a.activity_id) { <li><span class="when">{{ a.start_date | date: 'dd MMM' }}</span><div><b>{{ a.title }}</b><br /><small class="muted">{{ a.activity_type }}{{ a.venue ? ' · ' + a.venue : '' }}</small></div></li> } @empty { <li class="muted">Nothing scheduled.</li> }
+        </ul>
+      </article>
+    } @else {
+    <h2 class="sec">School overview</h2>
+    <section class="kpis kpis--5">
+      <article class="kpi kpi--green"><span class="kpi__ic">👨‍🎓</span><div><small>Students</small><b>{{ d.students.total }}</b><em>+{{ d.students.new_this_month }} this month · {{ d.students.male }}M / {{ d.students.female }}F</em></div></article>
+      <article class="kpi kpi--violet"><span class="kpi__ic">👩‍🏫</span><div><small>Teachers</small><b>{{ d.teachers.active }}</b><em>{{ d.teachers.on_leave }} on leave</em></div></article>
+      <article class="kpi kpi--blue"><span class="kpi__ic">✅</span><div><small>Attendance today</small><b>{{ d.attendance_today.percent !== null ? d.attendance_today.percent + '%' : 'Not marked' }}</b><em>{{ d.attendance_today.absent }} absent · {{ d.attendance_today.late }} late</em></div></article>
+      @if (d.fees; as f) {
+        <article class="kpi kpi--teal"><span class="kpi__ic">💰</span><div><small>Collected this month</small><b>{{ f.collected_month | money: f.currency_code }}</b><em>today {{ f.collected_today | money: f.currency_code }}</em></div></article>
+        <a class="kpi kpi--red" routerLink="/fees"><span class="kpi__ic">⏳</span><div><small>Pending fees</small><b>{{ f.total_pending | money: f.currency_code }}</b><em>{{ f.defaulter_count }} students · {{ f.total_overdue | money: f.currency_code }} overdue</em></div></a>
+      } @else if (d.admissions) {
+        <article class="kpi kpi--amber"><span class="kpi__ic">📞</span><div><small>Open enquiries</small><b>{{ d.admissions.open }}</b><em>{{ d.admissions.followups_due }} follow-ups due</em></div></article>
+      }
+    </section>
+
+    <section class="grid-3">
+      <article class="card span-2">
+        <div class="card__head"><div><h3>Attendance, last 7 days</h3><p class="muted">Share of students present or late</p></div>
+          <div class="mini-ring" role="img" [attr.aria-label]="'Today ' + (d.attendance_today.percent ?? 0) + '% present'">
+            <svg viewBox="0 0 120 120"><circle class="mini-ring__bg" cx="60" cy="60" r="52" />@if (d.attendance_today.percent) { <circle class="mini-ring__fg" cx="60" cy="60" r="52" [attr.stroke-dasharray]="ring(d.attendance_today.percent)" /> }</svg>
+            <span><b>{{ d.attendance_today.percent !== null ? d.attendance_today.percent + '%' : '—' }}</b><small>today</small></span>
+          </div></div>
+        <div class="bars bars--blue" role="img" aria-label="Attendance percentage for the last seven days">
+          @for (a of d.attendance_trend; track a.day) {
+            <div class="bars__col" [title]="a.percent !== null ? a.percent + '% of ' + a.marked + ' students' : 'Not marked'">
+              <span class="bars__val">{{ a.percent !== null ? a.percent + '%' : '' }}</span>
+              <div class="bars__bar" [style.height.%]="barHeight(a.percent)" [style.opacity]="a.percent === null ? 0.15 : 1"></div>
+              <span class="bars__lbl">{{ a.date }}</span>
+            </div>
+          }
+        </div>
+        <div class="att-strip">
+          <span><b>{{ d.attendance_today.present }}</b>Present</span><span><b>{{ d.attendance_today.absent }}</b>Absent</span>
+          <span><b>{{ d.attendance_today.late }}</b>Late</span><span><b>{{ d.attendance_today.leave }}</b>On leave</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Upcoming activities</h3>
+        <ul class="timeline">
+          @for (a of d.activities; track a.activity_id) {
+            <li><span class="when">{{ a.start_date | date: 'dd MMM' }}</span><div><b>{{ a.title }}</b><br /><small class="muted">{{ a.activity_type }}{{ a.venue ? ' · ' + a.venue : '' }}{{ a.class_name ? ' · ' + a.class_name : '' }}</small></div></li>
+          } @empty { <li class="muted">Nothing scheduled.</li> }
+        </ul>
+        @if (store.hasPermission('communication.view')) { <a class="btn btn--sm" routerLink="/communication">View all</a> }
+      </article>
+    </section>
+
+    <section class="grid-3">
+      @if (d.fees; as f) {
+        <article class="card span-2">
+          <div class="card__head"><div><h3>Fee collection, last 6 months</h3><p class="muted">Collection rate {{ f.collection_rate }}% · billed {{ f.total_demand | money: f.currency_code }}</p></div><a class="btn btn--sm" routerLink="/fees">Open fees</a></div>
+          <div class="bars" role="img" aria-label="Fee collection by month">
+            @for (t of f.trend; track t.month) {
+              <div class="bars__col" [title]="t.amount | money: f.currency_code">
+                <span class="bars__val">{{ t.amount > 0 ? (t.amount | number: '1.0-0') : '' }}</span>
+                <div class="bars__bar" [style.height.%]="(t.amount / maxFee()) * 100"></div>
+                <span class="bars__lbl">{{ t.month }}</span>
+              </div>
+            }
+          </div>
+        </article>
+      } @else {
+        <article class="card span-2">
+          <h3>Students by class</h3>
+          @for (c of d.class_strength; track c.class_name) { <div class="hbar hbar--blue"><span>{{ c.class_name }}</span><div><i [style.width.%]="(c.students / maxClass()) * 100"></i></div><b>{{ c.students }}</b></div> }
+        </article>
+      }
+      <article class="card">
+        <h3>Needs attention</h3>
+        <ul class="rows">
+          @if (d.leave) { <li><div><b>Leave requests</b><small>waiting for approval</small></div><span class="chip" [class.chip--warn]="d.leave.pending > 0">{{ d.leave.pending }}</span></li> }
+          @if (d.admissions) { <li><div><b>Enquiry follow-ups</b><small>due today or overdue</small></div><span class="chip" [class.chip--warn]="d.admissions.followups_due > 0">{{ d.admissions.followups_due }}</span></li> }
+          @if (d.messages) {
+            <li><div><b>WhatsApp to send</b><small>ready in message log</small></div><span class="chip" [class.chip--warn]="d.messages.pending > 0">{{ d.messages.pending }}</span></li>
+            <li><div><b>Failed messages</b><small>check phone numbers</small></div><span class="chip" [class.chip--due]="d.messages.failed > 0">{{ d.messages.failed }}</span></li>
+          }
+          @if (d.staff_today; as st) {
+            <li><div><b>Teachers not marked today</b><small>{{ st.present }} present · {{ st.absent }} absent · {{ st.leave }} on leave</small></div><span class="chip" [class.chip--warn]="st.unmarked > 0">{{ st.unmarked }}</span></li>
+            <li><div><b>Teacher leave requests</b><small>waiting for approval</small></div><a class="chip" [class.chip--warn]="(d.staff_leave_pending ?? 0) > 0" routerLink="/staff-hr">{{ d.staff_leave_pending ?? 0 }}</a></li>
+            @if (d.payroll_draft) { <li><div><b>Salaries to pay</b><small>generated, not paid</small></div><a class="chip chip--warn" routerLink="/staff-hr">{{ d.payroll_draft }}</a></li> }
+          }
+          <li><div><b>Attendance not marked</b><small>students today</small></div><span class="chip" [class.chip--warn]="d.attendance_today.marked === 0">{{ d.attendance_today.marked === 0 ? 'Yes' : 'Done' }}</span></li>
+        </ul>
+      </article>
+    </section>
+
+    <section class="grid-3">
+      @if (d.fees) {
+        <article class="card">
+          <h3>Students by class</h3>
+          @for (c of d.class_strength; track c.class_name) { <div class="hbar hbar--blue"><span>{{ c.class_name }}</span><div><i [style.width.%]="(c.students / maxClass()) * 100"></i></div><b>{{ c.students }}</b></div> }
+        </article>
+        <article class="card">
+          <h3>Recent payments</h3>
+          <ul class="recent">
+            @for (p of d.fees.recent; track p.payment_id) {
+              <li><span class="av">{{ p.first_name.charAt(0) + p.last_name.charAt(0) }}</span><div><b>{{ p.first_name }} {{ p.last_name }}</b><small>{{ p.receipt_number }} · {{ p.paid_at | date: 'dd MMM' }}</small></div><strong [class.neg]="p.reversed">{{ p.amount | money: d.fees.currency_code }}</strong></li>
+            } @empty { <li class="muted">No payments yet.</li> }
+          </ul>
+        </article>
+      }
+      <article class="card">
+        <h3>Upcoming exams</h3>
+        <ul class="rows">
+          @for (e of d.exams; track e.exam_id) {
+            <li><div><b>{{ e.name }}</b><small>{{ e.exam_type || 'Exam' }}{{ e.start_date ? ' · ' + (e.start_date | date: 'dd MMM') : '' }}{{ e.end_date ? ' – ' + (e.end_date | date: 'dd MMM') : '' }}</small></div></li>
+          } @empty { <li class="muted">No upcoming exams.</li> }
+        </ul>
+      </article>
+      @if (d.staff_by_position?.length) {
+        <article class="card">
+          <h3>Staff by position</h3>
+          @for (s of d.staff_by_position; track s.name) { <div class="hbar hbar--blue"><span>{{ s.name }}</span><div><i [style.width.%]="(s.count / maxStaff()) * 100"></i></div><b>{{ s.count }}</b></div> }
+        </article>
+      }
+    </section>
     }
   }
-</section>
 
-<section class="card">
-  <h2>Your access</h2>
-  <p><strong>Tenant:</strong> {{ store.tenantName() ?? 'platform (no tenant)' }} (#{{ store.tenantId() }})</p>
-  <p><strong>Roles:</strong> {{ store.roles().join(', ') || 'none' }}</p>
-  <p><strong>Permissions:</strong> {{ store.permissions().join(', ') || 'none' }}</p>
-</section>
+  <!-- ===================== TEACHER ===================== -->
+  @if (teacher(); as t) {
+    <h2 class="sec">My day</h2>
+    <section class="kpis">
+      <article class="kpi kpi--blue"><span class="kpi__ic">🗓️</span><div><small>Periods today</small><b>{{ t.today_periods.length }}</b><em>{{ t.weekly_periods }} per week</em></div></article>
+      <article class="kpi kpi--violet"><span class="kpi__ic">📒</span><div><small>Assignments</small><b>{{ t.assignments.total }}</b><em>{{ t.assignments.due_soon }} due in 3 days</em></div></article>
+      <a class="kpi kpi--amber" routerLink="/assignments"><span class="kpi__ic">📝</span><div><small>Waiting to grade</small><b>{{ t.assignments.to_grade }}</b><em>student submissions</em></div></a>
+      @if (t.my_class; as c) {
+        <article class="kpi kpi--green"><span class="kpi__ic">🏫</span><div><small>My class</small><b>{{ c.class_name }}{{ c.section_name ? '-' + c.section_name : '' }}</b><em>{{ c.students }} students · {{ c.absent_today }} absent today</em></div></article>
+      } @else {
+        <article class="kpi kpi--slate"><span class="kpi__ic">🏫</span><div><small>Class teacher</small><b>—</b><em>not assigned</em></div></article>
+      }
+    </section>
 
-<h2 class="section-title">Modules</h2>
-<div class="module-grid">
-  @for (m of modules; track m.label) {
-    <a class="module-card" [routerLink]="m.route" [class.module-card--planned]="m.planned">
-      <img class="module-card__icon" [src]="m.icon" alt="" width="28" height="28" />
-      <div class="module-card__body">
-        <div class="module-card__title">{{ m.label }}</div>
-        <div class="module-card__desc">{{ m.desc }}</div>
+    <article class="card" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+      <div>
+        <small class="muted">MY ATTENDANCE TODAY</small>
+        @if (t.my_attendance; as a) { <h3 style="margin:.2rem 0">{{ a.status === 'HalfDay' ? 'Half day' : a.status }}{{ a.check_in ? ' · ' + a.check_in.slice(0, 5) : '' }}</h3> }
+        @else if (t.is_sunday) { <h3 style="margin:.2rem 0">Sunday · holiday</h3> }
+        @else { <h3 style="margin:.2rem 0">Not marked yet</h3><p class="muted">Mark yourself present so the principal knows you are in.</p> }
       </div>
-      @if (m.planned) { <span class="module-card__badge">soon</span> }
-    </a>
+      <div class="row-gap">
+        <a class="btn" routerLink="/my-teacher-leaves">🏖️ My leave @if (t.my_pending_leaves) { <span class="chip chip--warn">{{ t.my_pending_leaves }} pending</span> }</a>
+        <a class="btn btn--primary" routerLink="/my-staff-attendance">{{ t.my_attendance ? 'View / change' : '✅ Mark attendance' }}</a>
+      </div>
+    </article>
+
+    <section class="grid-3">
+      <article class="card span-2">
+        <h3>Today's schedule</h3>
+        @for (p of t.today_periods; track $index) {
+          <div class="period">
+            <span class="period__no">P{{ p.period_no }}</span>
+            <div><b>{{ p.subject_name || 'Period' }}</b><small>Class {{ p.class_name }}{{ p.section_name ? '-' + p.section_name : '' }}{{ p.room ? ' · Room ' + p.room : '' }}</small></div>
+            <time>{{ time(p.start_time) }}{{ p.end_time ? ' – ' + time(p.end_time) : '' }}</time>
+          </div>
+        } @empty { <div class="empty"><div class="empty__ic">☕</div><p>No periods scheduled today.</p></div> }
+      </article>
+      <article class="card">
+        <h3>Reminders</h3>
+        <ul class="rows">
+          @if (t.my_class; as c) {
+            <li><div><b>Attendance for {{ c.class_name }}{{ c.section_name ? '-' + c.section_name : '' }}</b><small>today</small></div>
+              <span class="chip" [class.chip--ok]="c.attendance_marked" [class.chip--warn]="!c.attendance_marked">{{ c.attendance_marked ? 'Marked' : 'Pending' }}</span></li>
+            <li><div><b>Leave requests</b><small>from your class</small></div><span class="chip" [class.chip--warn]="t.pending_leave > 0">{{ t.pending_leave }}</span></li>
+          }
+          <li><div><b>Submissions to grade</b><small>parents get marks on WhatsApp</small></div><span class="chip" [class.chip--warn]="t.assignments.to_grade > 0">{{ t.assignments.to_grade }}</span></li>
+        </ul>
+        <h3 style="margin-top:1rem">Upcoming activities</h3>
+        <ul class="timeline">
+          @for (a of t.activities; track a.activity_id) { <li><span class="when">{{ a.start_date | date: 'dd MMM' }}</span><div><b>{{ a.title }}</b></div></li> } @empty { <li class="muted">Nothing scheduled.</li> }
+        </ul>
+      </article>
+    </section>
   }
 </div>

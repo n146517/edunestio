@@ -1,86 +1,42 @@
-.muted { color: #6b7772; margin-top: -0.5rem; }
-
-.card {
-  background: #fff;
-  border: 1px solid #e0e4e2;
-  border-radius: 8px;
-  padding: 1.25rem 1.5rem;
-  margin-bottom: 1.25rem;
-  max-width: 640px;
-
-  h2 { margin-top: 0; font-size: 1.05rem; }
+/* Dashboard-only polish on top of the shared .ux kit (src/styles/ux.scss). */
+.sec {
+  display: flex; align-items: center; gap: .6rem;
+  margin: 1.4rem 0 .75rem; font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #64748b;
+  &::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #e2e8f0, transparent); }
 }
 
-.status {
-  margin: 0;
-  display: grid;
-  gap: 0.4rem;
-
-  div { display: flex; justify-content: space-between; gap: 1rem; }
-  dt { color: #6b7772; margin: 0; }
-  dd { margin: 0; font-weight: 500; }
-  .ok { color: #2e7d4f; text-transform: uppercase; }
+.ux .hero__eyebrow {
+  position: relative; z-index: 1; display: inline-block; margin-bottom: .55rem; padding: .25rem .7rem; border-radius: 999px;
+  font-size: .72rem; font-weight: 700; letter-spacing: .04em; color: #d1fae5;
+  background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .24);
 }
 
-.error { color: #b3261e; }
-
-.btn {
-  padding: 0.45rem 0.9rem;
-  border-radius: 6px;
-  border: 1px solid #14532d;
-  background: #fff;
-  color: #14532d;
-  cursor: pointer;
-}
-
-.section-title {
-  margin-top: 2rem;
-  font-size: 1.05rem;
-}
-
-.module-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1rem;
-  max-width: 900px;
-}
-
-.module-card {
-  position: relative;
-  display: flex;
-  gap: 0.85rem;
-  align-items: flex-start;
-  padding: 1rem 1.1rem;
-  background: #fff;
-  border: 1px solid #e0e4e2;
-  border-radius: 10px;
-  text-decoration: none;
-  color: #1f2a24;
-  transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
-
-  &:hover {
-    box-shadow: 0 6px 18px rgba(15, 81, 50, 0.1);
-    transform: translateY(-2px);
-    border-color: #c6d8cd;
+/* quick actions as tiles */
+.qa {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .7rem; margin-bottom: 1rem;
+  a {
+    display: flex; align-items: center; gap: .7rem; padding: .75rem .85rem; border-radius: 16px; background: #fff;
+    border: 1px solid rgba(15, 23, 42, .06); color: #1e293b; text-decoration: none; font-weight: 650; font-size: .87rem;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 20px -10px rgba(16, 24, 40, .12);
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    &:hover { transform: translateY(-2px); border-color: #86efac; box-shadow: 0 16px 30px -14px rgba(22, 163, 74, .45); .qa__go { opacity: 1; transform: none; } }
   }
-
-  &--planned { opacity: 0.85; }
-
-  &__icon { flex: 0 0 auto; margin-top: 2px; }
-
-  &__title { font-weight: 600; }
-  &__desc { font-size: 0.82rem; color: #6b7772; margin-top: 0.2rem; }
-
-  &__badge {
-    position: absolute;
-    top: 0.7rem;
-    right: 0.7rem;
-    font-size: 0.62rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    background: #e7ece9;
-    color: #44514b;
-    border-radius: 10px;
-    padding: 0.12rem 0.45rem;
-  }
+  &__ic { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; font-size: 1.1rem;
+    background: linear-gradient(135deg, #f0fdf4, #dcfce7); box-shadow: inset 0 0 0 1px #bbf7d0; }
+  &__t { flex: 1; min-width: 0; line-height: 1.25; }
+  &__go { color: #16a34a; font-weight: 800; opacity: 0; transform: translateX(-4px); transition: opacity .15s, transform .15s; }
 }
+
+/* small progress ring in the attendance card */
+.mini-ring {
+  position: relative; width: 78px; height: 78px; flex: none;
+  svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  &__bg { fill: none; stroke: #eef2f6; stroke-width: 12; }
+  &__fg { fill: none; stroke: #3b82f6; stroke-width: 12; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+  span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+    b { font-size: .95rem; font-weight: 800; color: #0f172a; } small { font-size: .62rem; color: #64748b; font-weight: 600; } }
+}
+
+
+/* Greeting must stay readable on the hero. */
+.ux .hero h1 { color: #fff; text-shadow: 0 2px 12px rgba(2, 44, 34, .3); }

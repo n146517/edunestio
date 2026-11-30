@@ -1,10 +1,10 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ExamService } from '../../core/services/exam.service';
-import { AcademicService } from '../../core/services/academic.service';
+import { ExamService } from './data/exam.service';
+import { AcademicService } from '../academic/data/academic.service';
 import { AuthStore } from '../../core/auth/auth.store';
-import { AcademicYearStore } from '../../core/state/academic-year.store';
+import { AcademicYearStore } from '../academic/data/academic-year.store';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   Exam,
@@ -190,8 +190,17 @@ export class MarksEntryComponent {
     });
   }
 
+  /** A mark is invalid when it is negative, above the max, or not a number. Empty is allowed (not entered yet). */
+  protected markError(r: { marks: number | null; is_absent: boolean }): boolean {
+    if (r.is_absent || r.marks === null || r.marks === undefined || (r.marks as unknown) === '') return false;
+    const n = Number(r.marks);
+    return isNaN(n) || n < 0 || n > this.maxMarks;
+  }
+
   private save(draft: boolean): void {
     if (!this.rows().length || this.saving()) return;
+    const bad = this.rows().filter((r) => this.markError(r));
+    if (bad.length) { this.notify.error(`Fix marks for ${bad.length} student(s): marks must be between 0 and ${this.maxMarks}.`); return; }
     this.saving.set(true);
     this.api.saveMarks({
       ExamSubjectId: this.examSubjectId,

@@ -1,35 +1,52 @@
 .toast-container {
   position: fixed;
-  bottom: 1rem;
+  bottom: 1.25rem;          // bottom-right so it never covers the header or its buttons
   right: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  z-index: 1000;
-  max-width: 24rem;
+  gap: 0.6rem;
+  z-index: 3500;            // above dialogs so feedback is always visible
+  width: min(380px, calc(100vw - 2rem));
 }
-
 .toast {
+  --tone: #0284c7;
+  --tone-soft: #e0f2fe;
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  font-size: 0.9rem;
+  padding: 0.85rem 0.9rem 0.95rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.28);
+  color: #0f172a;
+  font-size: 0.88rem;
+  animation: toast-in 0.25s cubic-bezier(.2, .9, .3, 1.2);
+  &--success { --tone: #059669; --tone-soft: #d1fae5; }
+  &--error { --tone: #dc2626; --tone-soft: #fee2e2; }
+  &--info { --tone: #0284c7; --tone-soft: #e0f2fe; }
 
-  &--success { background: #2e7d4f; }
-  &--error { background: #b3261e; }
-  &--info { background: #1f6feb; }
-
+  &__ic {
+    flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--tone-soft);
+    svg { width: 18px; height: 18px; fill: none; stroke: var(--tone); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  }
+  &__body {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; line-height: 1.4;
+    b { font-size: 0.86rem; font-weight: 700; }
+    span { color: #475569; word-break: break-word; }
+  }
   &__close {
-    background: transparent;
-    border: none;
-    color: inherit;
-    font-size: 1.1rem;
-    line-height: 1;
-    cursor: pointer;
+    flex: none; background: transparent; border: none; color: #94a3b8; font-size: 1.2rem; line-height: 1; cursor: pointer;
+    width: 26px; height: 26px; border-radius: 8px;
+    &:hover { background: #f1f5f9; color: #334155; }
+  }
+  &__bar {
+    position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--tone); opacity: 0.7;
+    transform-origin: left; animation: toast-bar 6s linear forwards;
   }
 }
+@keyframes toast-in { from { opacity: 0; transform: translateX(24px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }

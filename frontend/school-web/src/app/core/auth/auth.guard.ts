@@ -33,6 +33,18 @@ export function permissionGuard(permission: string): CanActivateFn {
   };
 }
 
+/** Like permissionGuard but passes when the user has ANY of the permissions. */
+export function anyPermissionGuard(...permissions: string[]): CanActivateFn {
+  return () => {
+    const store = inject(AuthStore);
+    const router = inject(Router);
+    if (!store.isAuthenticated()) {
+      return router.createUrlTree(['/login']);
+    }
+    return permissions.some((p) => store.hasPermission(p)) ? true : router.createUrlTree(['/forbidden']);
+  };
+}
+
 /**
  * Landing guard for the index route. Self-service students/guardians are sent
  * straight to their own profile; everyone else goes to the dashboard.

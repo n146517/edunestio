@@ -16,11 +16,23 @@ public sealed class AssignmentController : BaseApiController
 {
     private readonly AssignmentBL _bl = new();
 
+    /// <summary>For teaching staff (not admin/principal) the user id that limits assignments to their own subjects/classes.</summary>
+    private long? TeacherScope
+    {
+        get
+        {
+            var u = CurrentUser;
+            var teaching = u.Roles.Contains(Roles.Teacher) || u.Roles.Contains(Roles.ClassTeacher);
+            var management = u.IsPlatformAdmin || u.Roles.Contains(Roles.SchoolAdmin) || u.Roles.Contains(Roles.Principal);
+            return teaching && !management ? u.UserId : null;
+        }
+    }
+
     /// <summary>Staff list (filters: class/section/subject) with submission counts.</summary>
     [HttpGet]
     [RequirePermission(Permissions.AssignmentManage, Permissions.AssignmentView)]
     public ActionResult List([FromQuery] long? classId, [FromQuery] long? sectionId, [FromQuery] long? subjectId)
-        => Map(_bl.List(CurrentUser.TenantId, classId, sectionId, subjectId));
+        => Map(_bl.List(CurrentUser.TenantId, classId, sectionId, subjectId, TeacherScope));
 
     /// <summary>The signed-in student's assignments (with their own submission state).</summary>
     [HttpGet("mine")]
@@ -41,7 +53,7 @@ public sealed class AssignmentController : BaseApiController
     /// <summary>Create or update an assignment.</summary>
     [HttpPost]
     [RequirePermission(Permissions.AssignmentManage)]
-    public ActionResult Save([FromBody] AssignmentVO vo) => Map(_bl.Save(CurrentUser.TenantId, vo));
+    public ActionResult Save([FromBody] AssignmentVO vo) => Map(_bl.Save(CurrentUser.TenantId, vo, TeacherScope));
 
     /// <summary>Student submits their work for an assignment.</summary>
     [HttpPost("submit")]
@@ -62,5 +74,5 @@ public sealed class AssignmentController : BaseApiController
     /// <summary>Delete an assignment.</summary>
     [HttpDelete("{assignmentId:long}")]
     [RequirePermission(Permissions.AssignmentManage)]
-    public ActionResult Delete(long assignmentId) => Map(_bl.Delete(CurrentUser.TenantId, assignmentId));
+    public ActionResult Delete(long assignmentId) => Map(_bl.Delete(CurrentUser.TenantId, assignmentId, TeacherScope));
 }

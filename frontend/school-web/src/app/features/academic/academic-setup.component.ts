@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AcademicService } from '../../core/services/academic.service';
+import { AcademicService } from './data/academic.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { NotificationService } from '../../core/services/notification.service';
 import { AcademicYear, SchoolClass, Section, Subject } from '../../core/models/api.models';

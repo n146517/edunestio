@@ -1,26 +1,29 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { AssignmentService } from '../../core/services/assignment.service';
-import { TimetableService } from '../../core/services/timetable.service';
-import { AcademicService } from '../../core/services/academic.service';
+import { AssignmentService } from './data/assignment.service';
+import { TimetableService } from '../timetable/data/timetable.service';
+import { AcademicService } from '../academic/data/academic.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   Assignment, AssignmentSubmission, SchoolClass, Section, Subject, Teacher
 } from '../../core/models/api.models';
+import { ConfirmService } from '../../shared/ui/confirm.service';
+import { ModalComponent } from '../../shared/ui/modal.component';
 
 type LoadState = 'loading' | 'success' | 'error';
 
 /** Staff: create/list assignments, review and grade submissions. */
 @Component({
   selector: 'app-assignments',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, ModalComponent],
   templateUrl: './assignments.component.html',
   styleUrl: './assignments.component.scss'
 })
 export class AssignmentsComponent {
   private readonly api = inject(AssignmentService);
+  private readonly dialog = inject(ConfirmService);
   private readonly tt = inject(TimetableService);
   private readonly academic = inject(AcademicService);
   private readonly notify = inject(NotificationService);
@@ -48,6 +51,18 @@ export class AssignmentsComponent {
   protected fDesc = '';
   protected fDue = '';
   protected fMax: number | null = null;
+  protected readonly touched = signal(false);
+
+  /** Field errors of the assignment editor (shown after the first save attempt). */
+  protected errs(): Record<string, string> {
+    const e: Record<string, string> = {};
+    if (!this.fClassId) e['class'] = 'Choose a class.';
+    if (!this.fTitle.trim()) e['title'] = 'Title is required.';
+    else if (this.fTitle.trim().length < 3) e['title'] = 'Title is too short.';
+    if (this.fMax !== null && (this.fMax as unknown) !== '' && (isNaN(Number(this.fMax)) || Number(this.fMax) <= 0 || Number(this.fMax) > 1000)) e['max'] = 'Max marks must be between 1 and 1000.';
+    if (this.fDue && !this.editId && this.fDue < new Date().toISOString().slice(0, 10)) e['due'] = 'Due date cannot be in the past.';
+    return e;
+  }
   protected readonly editSections = signal<Section[]>([]);
   protected readonly busy = signal(false);
 
@@ -74,6 +89,7 @@ export class AssignmentsComponent {
 
   // ---- Create / edit ----
   protected openCreate(): void {
+    this.touched.set(false);
     this.editId = null;
     this.fClassId = 0; this.fSectionId = 0; this.fSubjectId = 0; this.fTeacherId = 0;
     this.fTitle = ''; this.fDesc = ''; this.fDue = ''; this.fMax = null;
@@ -82,6 +98,7 @@ export class AssignmentsComponent {
   }
 
   protected openEdit(a: Assignment): void {
+    this.touched.set(false);
     this.editId = a.assignment_id;
     this.fClassId = a.class_id; this.fSectionId = a.section_id ?? 0;
     this.fSubjectId = a.subject_id ?? 0; this.fTeacherId = a.teacher_id ?? 0;
@@ -102,8 +119,8 @@ export class AssignmentsComponent {
   protected closeEditor(): void { this.editorOpen.set(false); }
 
   protected saveAssignment(): void {
-    if (!this.fClassId) { this.notify.info('Choose a class.'); return; }
-    if (!this.fTitle.trim()) { this.notify.info('Enter a title.'); return; }
+    this.touched.set(true);
+    if (Object.keys(this.errs()).length) { this.notify.error('Please fix the highlighted fields.'); return; }
     if (this.busy()) return;
     this.busy.set(true);
     this.api.save({
@@ -126,8 +143,8 @@ export class AssignmentsComponent {
     });
   }
 
-  protected deleteAssignment(a: Assignment): void {
-    if (!confirm(`Delete "${a.title}"? This removes its submissions too.`)) return;
+  protected async deleteAssignment(a: Assignment): Promise<void> {
+    if (!(await this.dialog.yes('Delete assignment?', `"${a.title}" and all its submissions will be removed.`, { danger: true, confirmText: 'Delete' }))) return;
     this.api.delete(a.assignment_id).subscribe({
       next: (res) => {
         if (res.isSuccess) { this.notify.success('Deleted.'); this.load(); }
@@ -150,14 +167,21 @@ export class AssignmentsComponent {
 
   protected closeSubs(): void { this.subsOpen.set(false); }
 
-  protected grade(row: AssignmentSubmission): void {
+  protected async grade(row: AssignmentSubmission): Promise<void> {
     if (!row.submission_id) { this.notify.info('This student has not submitted yet.'); return; }
-    const marksStr = prompt(`Marks for ${row.first_name} ${row.last_name}` +
-      (this.subsFor()?.max_marks ? ` (out of ${this.subsFor()!.max_marks})` : '') + ':', row.marks?.toString() ?? '');
-    if (marksStr === null) return;
-    const marks = marksStr.trim() === '' ? null : Number(marksStr);
-    if (marks !== null && isNaN(marks)) { this.notify.error('Marks must be a number.'); return; }
-    const feedback = prompt('Feedback (optional):', row.feedback ?? '');
+    const max = this.subsFor()?.max_marks ?? undefined;
+    const r = await this.dialog.ask({
+      title: 'Grade submission',
+      message: `${row.first_name} ${row.last_name}` + (max ? ` · out of ${max}` : ''),
+      confirmText: 'Save grade', tone: 'info',
+      fields: [
+        { key: 'marks', label: 'Marks', type: 'number', min: 0, max: max ?? undefined, value: row.marks, placeholder: max ? `0 – ${max}` : 'Marks' },
+        { key: 'feedback', label: 'Feedback (optional)', type: 'textarea', maxLength: 500, value: row.feedback ?? '' }
+      ]
+    });
+    if (!r.ok) return;
+    const marks = r.values['marks'] === '' ? null : Number(r.values['marks']);
+    const feedback = r.values['feedback'] || null;
     this.api.grade(row.submission_id, marks, feedback).subscribe({
       next: (res) => {
         if (res.isSuccess) {

@@ -1,0 +1,102 @@
+<div class="ux">
+  <header class="fx-head">
+    <div><h1>Holidays</h1><p>The school's holiday calendar. Students, guardians and staff all see their holidays here{{ canManage ? ' and are told when you add one' : '' }}.</p></div>
+    <div class="row-gap">
+      @if (canManage) {
+        <button type="button" class="btn btn--danger" (click)="openNew(true)">🚨 Emergency holiday</button>
+        <button type="button" class="btn btn--primary" (click)="openNew()">＋ Add holiday</button>
+      }
+    </div>
+  </header>
+
+  <section class="kpis kpis--sm">
+    <article class="kpi kpi--green"><span class="kpi__ic">🎉</span><div><small>Holidays in {{ year() }}</small><b>{{ items().length }}</b><em>{{ totalDays() }} days off</em></div></article>
+    <article class="kpi kpi--blue"><span class="kpi__ic">⏭️</span><div><small>Next holiday</small><b>{{ next()?.title ?? '—' }}</b><em>{{ next() ? (daysToNext() === 0 ? 'today' : 'in ' + daysToNext() + ' day(s)') : 'none upcoming' }}</em></div></article>
+    <article class="kpi kpi--violet"><span class="kpi__ic">📅</span><div><small>Still to come</small><b>{{ upcoming().length }}</b><em>this year</em></div></article>
+  </section>
+
+  <article class="card">
+    <div class="card__head">
+      <h3>Year calendar</h3>
+      <div class="yr"><button type="button" class="btn btn--sm" (click)="shiftYear(-1)">‹</button><b>{{ year() }}</b><button type="button" class="btn btn--sm" (click)="shiftYear(1)">›</button></div>
+    </div>
+    <div class="months">
+      @for (m of cal(); track m.name) {
+        <div class="mon">
+          <h4>{{ m.name }} @if (m.count) { <small>{{ m.count }} off</small> }</h4>
+          <div class="grid7">
+            @for (h of ['M','T','W','T','F','S','S']; track $index) { <div class="h">{{ h }}</div> }
+            @for (c of m.cells; track $index) {
+              @if (c) {
+                <div class="d" [class.off]="c.off" [class.today]="c.today" [attr.data-t]="c.holiday?.holiday_type" [title]="c.holiday?.title ?? ''" (click)="pick(c)">{{ c.day }}</div>
+              } @else { <div></div> }
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <div class="legend">
+      <span><i style="background:#dbeafe"></i>Public</span><span><i style="background:#dcfce7"></i>School</span>
+      <span><i style="background:#fef3c7"></i>Vacation</span><span><i style="background:#fee2e2"></i>Emergency</span><span>Sundays are always off</span>
+    </div>
+  </article>
+
+  <article class="card">
+    <h3>All holidays in {{ year() }}</h3>
+    @for (h of items(); track h.holiday_id) {
+      <div class="hrow" [id]="'h' + h.holiday_id" [class.flash]="flash() === h.holiday_id">
+        <div class="date" [attr.data-t]="h.holiday_type"><b>{{ h.start_date | date: 'dd' }}</b><span>{{ h.start_date | date: 'MMM' }}</span></div>
+        <div class="info">
+          <b>{{ typeIcon(h.holiday_type) }} {{ h.title }}</b>
+          <p>{{ h.start_date | date: 'EEE, dd MMM yyyy' }}{{ h.days > 1 ? ' → ' + (h.end_date | date: 'EEE, dd MMM') + ' · ' + h.days + ' days' : '' }}</p>
+          @if (h.description) { <p>{{ h.description }}</p> }
+          <div class="row-gap" style="margin-top:.25rem">
+            <span class="chip" [class.chip--due]="h.holiday_type === 'Emergency'" [class.chip--info]="h.holiday_type === 'Public'" [class.chip--ok]="h.holiday_type === 'School'" [class.chip--warn]="h.holiday_type === 'Vacation'">{{ h.holiday_type }}</span>
+            <span class="chip">{{ audienceLabel(h.applies_to) }}</span>
+            @if (canManage) { @if (h.notified_at) { <span class="chip chip--ok">✓ {{ h.notified_count }} told on WhatsApp</span> } @else { <span class="chip">Not announced</span> } }
+          </div>
+        </div>
+        @if (canManage) {
+          <button type="button" class="ic" aria-label="Edit holiday" (click)="openEdit(h)">✏️</button>
+          <button type="button" class="ic" aria-label="Remove holiday" (click)="remove(h)">🗑️</button>
+        }
+      </div>
+    } @empty { <div class="empty"><div class="empty__ic">🏖️</div><h3>No holidays added for {{ year() }}</h3>@if (canManage) { <p>Add the holidays for the whole year so everyone can plan ahead.</p> }</div> }
+  </article>
+
+  @if (form(); as f) {
+    <app-modal [title]="f.emergency ? '🚨 Emergency holiday' : (f.id ? 'Edit holiday' : 'Add holiday')" [subtitle]="f.emergency ? 'Everyone is told immediately' : 'Appears on every portal'" size="md" (closed)="form.set(null)">
+      <form class="form" (ngSubmit)="save()" id="hform" novalidate>
+        @if (!f.id && !f.emergency) {
+          <div><div class="sect">Quick add</div><div class="presets">@for (p of presets; track p.title) { <button type="button" class="tp" (click)="preset(f, p)">{{ p.title }}</button> }</div></div>
+        }
+        <label>{{ f.emergency ? 'Reason' : 'Holiday name' }} <span class="req">*</span>
+          <input type="text" name="t" maxlength="200" [(ngModel)]="f.title" [placeholder]="f.emergency ? 'e.g. Heavy rain, school closed' : 'e.g. Diwali break'" [class.bad]="touched() && errors(f)['title']" />
+          @if (touched() && errors(f)['title']) { <small class="err">{{ errors(f)['title'] }}</small> }</label>
+        @if (!f.emergency) {
+          <div class="types" role="radiogroup" aria-label="Holiday type">
+            @for (t of types; track t) { <button type="button" role="radio" [attr.aria-checked]="f.type === t" class="tp" [class.on]="f.type === t" [class.em]="t === 'Emergency'" (click)="f.type = t">{{ typeIcon(t) }} {{ t }}</button> }
+          </div>
+        }
+        <div class="two">
+          <label>From <span class="req">*</span><input type="date" name="s" [(ngModel)]="f.start" (ngModelChange)="onStart(f)" [class.bad]="touched() && errors(f)['start']" />
+            @if (touched() && errors(f)['start']) { <small class="err">{{ errors(f)['start'] }}</small> }</label>
+          <label>To<input type="date" name="e" [(ngModel)]="f.end" [min]="f.start" [class.bad]="touched() && errors(f)['end']" />
+            @if (touched() && errors(f)['end']) { <small class="err">{{ errors(f)['end'] }}</small> }</label>
+        </div>
+        <label>Who is off
+          <select name="a" [(ngModel)]="f.audience"><option value="All">Everyone (students and staff)</option><option value="Students">Students only (staff work)</option><option value="Staff">Staff only</option></select></label>
+        <label>Message / details<textarea name="d" rows="3" maxlength="500" [(ngModel)]="f.description" [class.bad]="touched() && errors(f)['description']" placeholder="Anything people should know"></textarea></label>
+        <label class="check"><input type="checkbox" name="n" [(ngModel)]="f.notify" />
+          <span>Notify {{ audienceLabel(f.audience).toLowerCase() }} now: in-app bell and WhatsApp to guardians' and staff phone numbers</span></label>
+        @if (f.audience !== 'Students') { <p class="hint">Staff attendance, leave days and payroll treat this as a holiday automatically.</p> }
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="form.set(null)">Cancel</button>
+        <button type="submit" form="hform" class="btn" [class.btn--danger]="f.emergency" [class.btn--primary]="!f.emergency" [disabled]="busy()">{{ busy() ? 'Saving…' : (f.notify ? 'Save & notify' : 'Save holiday') }}</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (result(); as r) { <app-send-result [title]="r.title" [summary]="r.summary" (closed)="result.set(null)" /> }
+</div>

@@ -1,37 +1,90 @@
-/* Global styles. Keep lightweight; module pages add their own component styles. */
+@use './styles/ux';
+@use './styles/theme';
+/* Global styles: design tokens, base typography, validation states, scrollbars.
+   Module pages add their own component styles on top. */
 
-* {
-  box-sizing: border-box;
+:root {
+  /* brand */
+  --brand-900: #052e16;
+  --brand-800: #14532d;
+  --brand-700: #15803d;
+  --brand-600: #16a34a;
+  --brand-100: #dcfce7;
+  --brand-50: #f0fdf4;
+  /* neutrals */
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #64748b;
+  --line: #e6e9ef;
+  --surface: #ffffff;
+  --canvas: #f5f7fb;
+  /* feedback */
+  --danger: #dc2626;
+  --warning: #d97706;
+  --info: #0284c7;
+  /* shape */
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .05);
+  --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -6px rgba(16, 24, 40, .08);
+  --shadow-lg: 0 24px 60px -12px rgba(16, 24, 40, .22);
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Default the app to a compact 80% scale (same look as browser zoom 80%). */
+  --app-zoom: 0.8;   // keep in sync with body zoom; viewport units are NOT scaled by zoom
 }
+
+* { box-sizing: border-box; }
 
 html,
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  color: #1f2a24;
-  background: #fff;
+  font-family: var(--font);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--ink);
+  background: var(--canvas);
 }
 
-/* Default the app to a compact 80% scale (same look as browser zoom 80%).
-   Users can still zoom further with the browser if they want. */
-:root {
-  --app-zoom: 0.8;   // keep in sync with body zoom; viewport units are NOT scaled by zoom
-}
-body {
-  zoom: var(--app-zoom);
-}
+body { zoom: var(--app-zoom); }
 
-/* On phones/tablets the 80% compaction hurts readability and the layout already
-   reflows to a single column, so render at full scale there. */
+/* On phones/tablets the 80% compaction hurts readability, so render at full scale. */
 @media (max-width: 900px) {
   :root { --app-zoom: 1; }
 }
 
-h1 {
-  font-size: 1.5rem;
-}
+h1 { font-size: 1.55rem; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); }
+h2, h3 { letter-spacing: -0.01em; }
+a { color: var(--brand-800); }
+::selection { background: var(--brand-100); color: var(--brand-900); }
 
-a {
-  color: #14532d;
+button, input, select, textarea { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+
+/* ---- form validation (works on every screen, not only .ux) ---- */
+.req, label b.req { color: var(--danger); }
+input.bad, select.bad, textarea.bad,
+input.ng-invalid.ng-touched:not([type='checkbox']):not([type='radio']),
+select.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched {
+  border-color: #f04438 !important;
+  background-color: #fffbfa;
+  box-shadow: 0 0 0 3px rgba(240, 68, 56, .12) !important;
 }
+small.err, p.err, span.err, .field-error {
+  display: block;
+  color: #d92d20;
+  font-size: .76rem;
+  font-weight: 600;
+  margin-top: .2rem;
+  animation: err-in .15s ease;
+}
+@keyframes err-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+
+/* ---- scrollbars ---- */
+* { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }

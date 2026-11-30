@@ -1,112 +1,488 @@
-<h1>Fees &amp; Finance</h1>
-<p class="muted">Define fee heads, assign demands to students, collect payments with receipts, and track dues.</p>
+<div class="ux">
+  <header class="fx-head">
+    <div>
+      <h1>Fees &amp; Finance</h1>
+      <p>Billing, collection, receipts and WhatsApp reminders in one place.</p>
+    </div>
+    @if (canCollect) { <button type="button" class="btn btn--primary" (click)="setTab('collect')">＋ Collect fees</button> }
+  </header>
 
-<div class="tabs" role="tablist">
-  <button [class.active]="tab()==='collect'" (click)="setTab('collect')">Collect / Ledger</button>
-  <button [class.active]="tab()==='heads'" (click)="setTab('heads')">Fee Heads</button>
-  <button [class.active]="tab()==='defaulters'" (click)="setTab('defaulters')">Defaulters</button>
-  <button [class.active]="tab()==='reports'" (click)="setTab('reports')">Collection Report</button>
+  <nav class="tabs" aria-label="Fees sections">
+    @for (t of [['overview','📊 Overview'],['collect','💳 Collect'],['structure','🧾 Fee structure'],['payments','📜 Payments'],['defaulters','⏰ Dues'],['reports','📈 Reports']]; track t[0]) {
+      <button type="button" [class.on]="tab() === t[0]" (click)="setTab($any(t[0]))">{{ t[1] }}</button>
+    }
+  </nav>
+
+  @switch (tab()) {
+    <!-- ============================ OVERVIEW ============================ -->
+    @case ('overview') {
+      @if (overview(); as o) {
+        <section class="kpis">
+          <article class="kpi kpi--green">
+            <span class="kpi__ic">💰</span>
+            <div><small>Total collected</small><b>{{ o.total_collected | money: o.currency_code }}</b><em>of {{ o.total_demand | money: o.currency_code }} billed</em></div>
+          </article>
+          <article class="kpi kpi--amber">
+            <span class="kpi__ic">⏳</span>
+            <div><small>Pending dues</small><b>{{ o.total_pending | money: o.currency_code }}</b><em>{{ o.defaulter_count }} students with dues</em></div>
+          </article>
+          <article class="kpi kpi--red">
+            <span class="kpi__ic">⚠️</span>
+            <div><small>Overdue</small><b>{{ o.total_overdue | money: o.currency_code }}</b><em>past due date</em></div>
+          </article>
+          <article class="kpi kpi--blue">
+            <span class="kpi__ic">📅</span>
+            <div><small>This month</small><b>{{ o.collected_month | money: o.currency_code }}</b><em>today {{ o.collected_today | money: o.currency_code }}</em></div>
+          </article>
+        </section>
+
+        <section class="grid-3">
+          <article class="card ring-card">
+            <h3>Collection rate</h3>
+            <div class="ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="52" class="ring__bg" />
+                <circle cx="60" cy="60" r="52" class="ring__fg" [attr.stroke-dasharray]="ringDash()" transform="rotate(-90 60 60)" />
+              </svg>
+              <div class="ring__txt"><b>{{ o.collection_rate }}%</b><span>collected</span></div>
+            </div>
+            <ul class="legend">
+              <li><i class="dot dot--g"></i>Collected <b>{{ o.total_collected | money: o.currency_code }}</b></li>
+              <li><i class="dot dot--a"></i>Pending <b>{{ o.total_pending | money: o.currency_code }}</b></li>
+            </ul>
+          </article>
+
+          <article class="card span-2">
+            <h3>Collections, last 6 months</h3>
+            <div class="bars" role="img" aria-label="Monthly fee collection">
+              @for (t of o.trend; track t.month) {
+                <div class="bars__col" [title]="(t.amount | money: o.currency_code)">
+                  <span class="bars__val">{{ t.amount > 0 ? (t.amount | number: '1.0-0') : '' }}</span>
+                  <div class="bars__bar" [style.height.%]="(t.amount / maxTrend()) * 100"></div>
+                  <span class="bars__lbl">{{ t.month }}</span>
+                </div>
+              }
+            </div>
+          </article>
+        </section>
+
+        <section class="grid-3">
+          <article class="card">
+            <h3>This month by mode</h3>
+            @for (m of modeList(); track m.mode) {
+              <div class="hbar"><span>{{ m.mode }}</span><div><i [style.width.%]="m.pct"></i></div><b>{{ m.amt | money: o.currency_code }}</b></div>
+            } @empty { <p class="muted">No collections this month yet.</p> }
+          </article>
+          <article class="card">
+            <h3>Pending by class</h3>
+            @for (c of o.pending_by_class; track c.class_name) {
+              <div class="hbar hbar--amber"><span>{{ c.class_name }}</span><div><i [style.width.%]="(c.pending / maxClass()) * 100"></i></div><b>{{ c.pending | money: o.currency_code }}</b></div>
+            } @empty { <p class="muted">No pending dues. 🎉</p> }
+          </article>
+          <article class="card">
+            <h3>Recent payments</h3>
+            <ul class="recent">
+              @for (p of o.recent; track p.payment_id) {
+                <li (click)="showReceipt(p.payment_id)" tabindex="0" (keydown.enter)="showReceipt(p.payment_id)">
+                  <span class="av">{{ initials(p.first_name, p.last_name) }}</span>
+                  <div><b>{{ p.first_name }} {{ p.last_name }}</b><small>{{ p.receipt_number }} · {{ p.paid_at | date: 'dd MMM, hh:mm a' }}</small></div>
+                  <strong [class.neg]="p.reversed">{{ p.amount | money: o.currency_code }}</strong>
+                </li>
+              } @empty { <li class="muted">No payments yet.</li> }
+            </ul>
+          </article>
+        </section>
+      } @else { <div class="skeleton">Loading overview…</div> }
+    }
+
+    <!-- ============================ COLLECT ============================ -->
+    @case ('collect') {
+      <section class="split">
+        <aside class="card list-card">
+          <label class="search">
+            <span aria-hidden="true">🔍</span>
+            <input type="search" placeholder="Name, admission no., roll no. or phone" [ngModel]="query()" (ngModelChange)="onQuery($event)" aria-label="Search students" />
+          </label>
+          <ul class="hits">
+            @for (h of hits(); track h.student_id) {
+              <li [class.on]="selected()?.id === h.student_id" (click)="select(h)" tabindex="0" (keydown.enter)="select(h)">
+                <span class="av">{{ initials(h.first_name, h.last_name) }}</span>
+                <div class="hits__t"><b>{{ h.first_name }} {{ h.last_name }}</b><small>{{ h.admission_number }} · {{ h.class_name || '—' }}{{ h.section_name ? '-' + h.section_name : '' }}</small></div>
+                <span class="chip" [class.chip--due]="h.balance > 0" [class.chip--ok]="h.balance <= 0">{{ h.balance > 0 ? (h.balance | number: '1.0-0') : 'Paid' }}</span>
+              </li>
+            } @empty { <li class="muted pad">{{ searching() ? 'Searching…' : 'No students found.' }}</li> }
+          </ul>
+        </aside>
+
+        <div class="detail">
+          @if (ledger(); as l) {
+            <article class="card student">
+              <div class="student__top">
+                <span class="av av--lg">{{ initials(l.student_name.split(' ')[0], l.student_name.split(' ')[1]) }}</span>
+                <div class="student__info">
+                  <h2>{{ l.student_name }}</h2>
+                  <p>{{ l.admission_number }} · {{ l.class_name || 'No class' }}{{ l.section_name ? ' - ' + l.section_name : '' }}</p>
+                  <p class="muted">Guardian: {{ l.guardian_name || '—' }} · {{ l.guardian_phone || 'no phone' }}</p>
+                </div>
+                <div class="student__actions">
+                  @if (canManage) { <button type="button" class="btn" (click)="openAssign()">＋ Add fee</button> }
+                  @if (l.balance > 0) {
+                    <button type="button" class="btn btn--wa" (click)="remind([selected()!.id], l.student_name)">💬 WhatsApp reminder</button>
+                  }
+                  @if (canCollect) { <button type="button" class="btn btn--primary" [disabled]="l.balance <= 0" (click)="openPay()">💳 Collect {{ picked().size ? (pickedTotal() | money: l.currency_code) : '' }}</button> }
+                </div>
+              </div>
+              <div class="mini">
+                <div><small>Billed</small><b>{{ l.net_total | money: l.currency_code }}</b></div>
+                <div class="ok"><small>Paid</small><b>{{ l.paid_total | money: l.currency_code }}</b></div>
+                <div [class.bad]="l.balance > 0"><small>Balance due</small><b>{{ l.balance | money: l.currency_code }}</b></div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="tablewrap">
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th class="w"><input type="checkbox" aria-label="Select all dues" [checked]="picked().size > 0 && picked().size === openCount(l)" (change)="pickAll()" /></th>
+                      <th>Fee</th><th class="r">Amount</th><th class="r">Discount</th><th class="r">Paid</th><th class="r">Balance</th><th>Due</th><th>Status</th><th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (x of l.items; track x.fee_assignment_id) {
+                      <tr [class.row-pick]="picked().has(x.fee_assignment_id)">
+                        <td class="w"><input type="checkbox" [disabled]="x.balance <= 0" [checked]="picked().has(x.fee_assignment_id)" (change)="togglePick(x)" [attr.aria-label]="'Select ' + x.fee_head_name" /></td>
+                        <td><b>{{ x.fee_head_name }}</b>@if (x.note) { <small class="muted"> · {{ x.note }}</small> }</td>
+                        <td class="r">{{ x.amount | money: l.currency_code }}</td>
+                        <td class="r">{{ x.discount | money: l.currency_code }}</td>
+                        <td class="r">{{ x.paid | money: l.currency_code }}</td>
+                        <td class="r"><b>{{ x.balance | money: l.currency_code }}</b></td>
+                        <td>{{ x.due_date ? (x.due_date | date: 'dd MMM yyyy') : '—' }} @if (x.overdue) { <span class="chip chip--due">Overdue</span> }</td>
+                        <td><span class="st st--{{ x.status.toLowerCase() }}">{{ x.status }}</span></td>
+                        <td class="acts">
+                          @if (canManage) {
+                            <button type="button" class="ic" title="Edit / waive" aria-label="Edit fee" (click)="openEdit(x)">✏️</button>
+                            @if (x.paid === 0) { <button type="button" class="ic" title="Delete" aria-label="Delete fee" (click)="deleteLine(x)">🗑️</button> }
+                          }
+                        </td>
+                      </tr>
+                    } @empty { <tr><td colspan="9" class="muted pad">No fees assigned yet.@if (canManage) { Use “Add fee” or generate fees for the whole class from <b>Fee structure</b>. }</td></tr> }
+                  </tbody>
+                </table>
+              </div>
+              @if (picked().size) { <p class="hint">Paying only the {{ picked().size }} selected fee(s). Clear the selection to pay oldest dues first.</p> }
+            </article>
+          } @else {
+            <article class="card empty"><div class="empty__ic">🧾</div><h3>Select a student</h3><p>Search on the left to see their fees, collect a payment or send a WhatsApp reminder.</p></article>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- ============================ STRUCTURE ============================ -->
+    @case ('structure') {
+      <section class="grid-2">
+        <article class="card">
+          <div class="card__head"><h3>Fee heads</h3>@if (canManage) { <button type="button" class="btn btn--sm" (click)="openHead()">＋ Add</button> }</div>
+          <ul class="rows">
+            @for (h of heads(); track h.fee_head_id) {
+              <li>
+                <div><b>{{ h.name }}</b><small>{{ h.code }}</small></div>
+                <span class="st" [class.st--paid]="h.is_active" [class.st--waived]="!h.is_active">{{ h.is_active ? 'Active' : 'Inactive' }}</span>
+                @if (canManage) { <button type="button" class="ic" aria-label="Edit head" (click)="openHead(h)">✏️</button> }
+              </li>
+            } @empty { <li class="muted pad">No fee heads yet. Add Tuition, Transport, Lab…</li> }
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card__head"><h3>Amounts by class</h3>@if (canManage) { <button type="button" class="btn btn--sm" (click)="openStruct()">＋ Add</button> }</div>
+          <div class="tablewrap">
+            <table class="tbl">
+              <thead><tr><th>Fee</th><th>Class</th><th>Period</th><th class="r">Amount</th><th></th></tr></thead>
+              <tbody>
+                @for (s of structures(); track s.fee_structure_id) {
+                  <tr>
+                    <td><b>{{ s.fee_head_name }}</b></td><td>{{ s.class_name || 'All classes' }}</td><td>{{ s.period }}</td><td class="r">{{ s.amount | number: '1.2-2' }}</td>
+                    <td class="acts">@if (canManage) {
+                      <button type="button" class="ic" aria-label="Edit" (click)="openStruct(s)">✏️</button>
+                      <button type="button" class="ic" aria-label="Delete" (click)="deleteStruct(s)">🗑️</button> }</td>
+                  </tr>
+                } @empty { <tr><td colspan="5" class="muted pad">No fee structures yet.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      @if (canManage) {
+        <article class="card gen">
+          <div><h3>Generate fees for a class</h3><p>Bill every active student of a class from the amounts above in one step, then send reminders from the Dues tab.</p></div>
+          <button type="button" class="btn btn--primary" (click)="openGenerate()">⚡ Generate fees</button>
+        </article>
+      }
+    }
+
+    <!-- ============================ PAYMENTS ============================ -->
+    @case ('payments') {
+      <article class="card">
+        <form class="filters" (ngSubmit)="loadPayments(1)">
+          <label>Search<input type="search" name="s" [(ngModel)]="pf.search" placeholder="Receipt, name or admission no." /></label>
+          <label>Mode<select name="m" [(ngModel)]="pf.mode"><option value="">All</option>@for (m of modes; track m) { <option [value]="m">{{ m }}</option> }<option value="Online">Online</option></select></label>
+          <label>Status<select name="st" [(ngModel)]="pf.state"><option value="">All</option><option value="Active">Paid</option><option value="Reversed">Reversed</option></select></label>
+          <label>From<input type="date" name="f" [(ngModel)]="pf.from" [max]="pf.to || today" /></label>
+          <label>To<input type="date" name="t" [(ngModel)]="pf.to" [min]="pf.from" [max]="today" /></label>
+          <div class="filters__btns">
+            <button type="submit" class="btn btn--primary">Apply</button>
+            <button type="button" class="btn" (click)="resetPaymentFilters()">Reset</button>
+            <button type="button" class="btn" (click)="exportCsv()">⬇ CSV</button>
+          </div>
+        </form>
+        <div class="tablewrap">
+          <table class="tbl">
+            <thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Class</th><th>Mode</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              @for (p of payPage()?.items; track p.payment_id) {
+                <tr [class.row-rev]="p.reversed">
+                  <td><b>{{ p.receipt_number }}</b></td>
+                  <td>{{ p.paid_at | date: 'dd MMM yyyy, hh:mm a' }}</td>
+                  <td>{{ studentName(p) }}<small class="muted"> · {{ p.admission_number }}</small></td>
+                  <td>{{ p.class_name || '—' }}</td>
+                  <td>{{ p.mode }}@if (p.reference) { <small class="muted"> · {{ p.reference }}</small> }</td>
+                  <td class="r"><b>{{ p.amount | number: '1.2-2' }}</b></td>
+                  <td><span class="st" [class.st--paid]="!p.reversed" [class.st--bad]="p.reversed" [title]="p.reversed_reason ?? ''">{{ p.reversed ? 'Reversed' : 'Paid' }}</span></td>
+                  <td class="acts">
+                    <button type="button" class="ic" title="View receipt" aria-label="View receipt" (click)="showReceipt(p.payment_id)">🧾</button>
+                    @if (canReverse && !p.reversed) { <button type="button" class="ic" title="Reverse" aria-label="Reverse payment" (click)="reverse(p)">↩️</button> }
+                  </td>
+                </tr>
+              } @empty { <tr><td colspan="8" class="muted pad">No payments match the filters.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        @if (payPage(); as pp) {
+          <div class="pager">
+            <span>{{ pp.total }} payment(s)</span>
+            <div>
+              <button type="button" class="btn btn--sm" [disabled]="pp.page <= 1" (click)="loadPayments(pp.page - 1)">‹ Prev</button>
+              <span class="pg">Page {{ pp.page }} / {{ pages(pp) }}</span>
+              <button type="button" class="btn btn--sm" [disabled]="pp.page >= pages(pp)" (click)="loadPayments(pp.page + 1)">Next ›</button>
+            </div>
+          </div>
+        }
+      </article>
+    }
+
+    <!-- ============================ DEFAULTERS ============================ -->
+    @case ('defaulters') {
+      <article class="card">
+        <div class="card__head">
+          <div><h3>Students with dues</h3><p class="muted">{{ defaulters().length }} students · total {{ defTotal() | number: '1.2-2' }}</p></div>
+          <div class="row-gap">
+            <select aria-label="Filter by class" [ngModel]="defClass()" (ngModelChange)="defClass.set($event ? +$event : null); loadDefaulters()">
+              <option [ngValue]="null">All classes</option>
+              @for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }
+            </select>
+            @if (canCollect || canManage) {
+              <button type="button" class="btn btn--wa" [disabled]="busy() || !defPicked().size" (click)="remind([...defPicked()], defPicked().size + ' selected student(s)')">💬 Remind {{ defPicked().size || '' }} on WhatsApp</button>
+            }
+          </div>
+        </div>
+        <div class="tablewrap">
+          <table class="tbl">
+            <thead><tr><th class="w"><input type="checkbox" aria-label="Select all" [checked]="defPicked().size > 0 && defPicked().size === defaulters().length" (change)="toggleAllDef()" /></th><th>Student</th><th>Class</th><th>Guardian</th><th class="r">Overdue</th><th class="r">Balance</th><th></th></tr></thead>
+            <tbody>
+              @for (d of defaulters(); track d.student_id) {
+                <tr>
+                  <td class="w"><input type="checkbox" [checked]="defPicked().has(d.student_id)" (change)="toggleDef(d.student_id)" [attr.aria-label]="'Select ' + d.first_name" /></td>
+                  <td><b>{{ d.first_name }} {{ d.last_name }}</b><small class="muted"> · {{ d.admission_number }}</small></td>
+                  <td>{{ d.class_name || '—' }}{{ d.section_name ? '-' + d.section_name : '' }}</td>
+                  <td>{{ d.guardian_name || '—' }}<small class="muted"> {{ d.guardian_phone || '(no phone)' }}</small></td>
+                  <td class="r">@if (d.overdue > 0) { <span class="chip chip--due">{{ d.overdue | number: '1.2-2' }}</span> } @else { — }</td>
+                  <td class="r"><b>{{ d.balance | number: '1.2-2' }}</b></td>
+                  <td class="acts"><button type="button" class="btn btn--sm" (click)="openStudent(d.student_id)">Open</button></td>
+                </tr>
+              } @empty { <tr><td colspan="7" class="muted pad">No dues. Every student is up to date. 🎉</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    }
+
+    <!-- ============================ REPORTS ============================ -->
+    @case ('reports') {
+      <article class="card">
+        <form class="filters" (ngSubmit)="loadReport()">
+          <label>From<input type="date" name="rf" [(ngModel)]="repFrom" [max]="repTo" /></label>
+          <label>To<input type="date" name="rt" [(ngModel)]="repTo" [min]="repFrom" /></label>
+          <div class="filters__btns"><button type="submit" class="btn btn--primary">Run report</button></div>
+        </form>
+        @if (report(); as r) {
+          <div class="kpis kpis--sm">
+            <article class="kpi kpi--green"><span class="kpi__ic">💰</span><div><small>Total collected</small><b>{{ r.total_collected | number: '1.2-2' }}</b><em>{{ r.from | date: 'dd MMM' }} – {{ r.to | date: 'dd MMM yyyy' }}</em></div></article>
+            <article class="kpi kpi--blue"><span class="kpi__ic">🧾</span><div><small>Receipts</small><b>{{ r.payment_count }}</b><em>excluding reversed</em></div></article>
+            <article class="kpi kpi--amber"><span class="kpi__ic">📊</span><div><small>Average receipt</small><b>{{ r.payment_count ? (r.total_collected / r.payment_count | number: '1.2-2') : '0.00' }}</b><em>per payment</em></div></article>
+          </div>
+          <h3>By payment mode</h3>
+          @for (m of reportModes(); track m.mode) {
+            <div class="hbar"><span>{{ m.mode }}</span><div><i [style.width.%]="m.pct"></i></div><b>{{ m.amt | number: '1.2-2' }}</b></div>
+          } @empty { <p class="muted">No collections in this period.</p> }
+        }
+      </article>
+    }
+  }
+
+  <!-- ============================ MODALS ============================ -->
+  @if (payForm(); as f) {
+    <app-modal title="Collect payment" [subtitle]="ledger()?.student_name ?? ''" (closed)="payForm.set(null)">
+      <form class="form" (ngSubmit)="submitPay()" id="payform" novalidate>
+        <p class="due-note">Amount due{{ picked().size ? ' (selected fees)' : '' }}: <b>{{ payMax() | money: ledger()?.currency_code }}</b></p>
+        <label>Amount <span class="req">*</span>
+          <input type="number" name="amt" step="0.01" min="0.01" inputmode="decimal" [(ngModel)]="f.amount" [class.bad]="formTouched() && payErrors(f).amount" />
+          @if (formTouched() && payErrors(f).amount) { <small class="err">{{ payErrors(f).amount }}</small> }
+        </label>
+        <div class="quick">
+          <button type="button" (click)="f.amount = payMax()">Full amount</button>
+          <button type="button" (click)="f.amount = Math.round(payMax() / 2 * 100) / 100">Half</button>
+        </div>
+        <label>Payment mode
+          <select name="mode" [(ngModel)]="f.mode">@for (m of modes; track m) { <option [value]="m">{{ m }}</option> }</select>
+        </label>
+        <label>Reference {{ f.mode === 'Cash' ? '(optional)' : '' }} @if (f.mode !== 'Cash') { <span class="req">*</span> }
+          <input type="text" name="ref" maxlength="100" [(ngModel)]="f.reference" placeholder="Txn / cheque / UTR number" [class.bad]="formTouched() && payErrors(f).reference" />
+          @if (formTouched() && payErrors(f).reference) { <small class="err">{{ payErrors(f).reference }}</small> }
+        </label>
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="payForm.set(null)">Cancel</button>
+        <button type="submit" form="payform" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Record payment' }}</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (assignForm(); as f) {
+    <app-modal title="Add fee" [subtitle]="ledger()?.student_name ?? ''" (closed)="assignForm.set(null)">
+      <form class="form" (ngSubmit)="submitAssign()" id="assignform" novalidate>
+        <label>Fee head <span class="req">*</span>
+          <select name="h" [(ngModel)]="f.headId" [class.bad]="formTouched() && assignErrors(f).head">
+            <option [ngValue]="null">Select…</option>
+            @for (h of heads(); track h.fee_head_id) { @if (h.is_active) { <option [ngValue]="h.fee_head_id">{{ h.name }}</option> } }
+          </select>
+          @if (formTouched() && assignErrors(f).head) { <small class="err">{{ assignErrors(f).head }}</small> }
+        </label>
+        <div class="two">
+          <label>Amount <span class="req">*</span><input type="number" name="a" step="0.01" min="0" [(ngModel)]="f.amount" [class.bad]="formTouched() && assignErrors(f).amount" />
+            @if (formTouched() && assignErrors(f).amount) { <small class="err">{{ assignErrors(f).amount }}</small> }</label>
+          <label>Discount<input type="number" name="d" step="0.01" min="0" [(ngModel)]="f.discount" [class.bad]="formTouched() && assignErrors(f).discount" />
+            @if (formTouched() && assignErrors(f).discount) { <small class="err">{{ assignErrors(f).discount }}</small> }</label>
+        </div>
+        <div class="two">
+          <label>Due date<input type="date" name="due" [(ngModel)]="f.due" /></label>
+          <label>Note<input type="text" name="n" maxlength="300" [(ngModel)]="f.note" placeholder="e.g. Term 2" /></label>
+        </div>
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="assignForm.set(null)">Cancel</button>
+        <button type="submit" form="assignform" class="btn btn--primary" [disabled]="busy()">Add fee</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (editForm(); as f) {
+    <app-modal title="Edit fee" [subtitle]="f.head" (closed)="editForm.set(null)">
+      <form class="form" (ngSubmit)="submitEdit()" id="editform" novalidate>
+        <p class="due-note">Amount {{ f.amount | money: ledger()?.currency_code }} · Paid {{ f.paid | money: ledger()?.currency_code }}</p>
+        <label>Discount<input type="number" name="d" step="0.01" min="0" [(ngModel)]="f.discount" [class.bad]="formTouched() && editErrors(f).discount" />
+          @if (formTouched() && editErrors(f).discount) { <small class="err">{{ editErrors(f).discount }}</small> }</label>
+        <div class="two">
+          <label>Due date<input type="date" name="due" [(ngModel)]="f.due" /></label>
+          <label>Note<input type="text" name="n" maxlength="300" [(ngModel)]="f.note" /></label>
+        </div>
+      </form>
+      <div footer>
+        <button type="button" class="btn btn--danger-ghost" (click)="waive()">Waive remaining</button>
+        <button type="button" class="btn" (click)="editForm.set(null)">Cancel</button>
+        <button type="submit" form="editform" class="btn btn--primary" [disabled]="busy()">Save</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (headForm(); as f) {
+    <app-modal [title]="f.id ? 'Edit fee head' : 'Add fee head'" size="sm" (closed)="headForm.set(null)">
+      <form class="form" (ngSubmit)="submitHead()" id="headform" novalidate>
+        <label>Name <span class="req">*</span><input type="text" name="n" maxlength="120" [(ngModel)]="f.name" placeholder="Tuition fee" [class.bad]="formTouched() && headErrors(f).name" />
+          @if (formTouched() && headErrors(f).name) { <small class="err">{{ headErrors(f).name }}</small> }</label>
+        <label>Code <span class="req">*</span><input type="text" name="c" maxlength="40" [(ngModel)]="f.code" placeholder="TUITION" [class.bad]="formTouched() && headErrors(f).code" />
+          @if (formTouched() && headErrors(f).code) { <small class="err">{{ headErrors(f).code }}</small> }</label>
+        <label class="check"><input type="checkbox" name="a" [(ngModel)]="f.active" /> Active</label>
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="headForm.set(null)">Cancel</button>
+        <button type="submit" form="headform" class="btn btn--primary" [disabled]="busy()">Save</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (structForm(); as f) {
+    <app-modal [title]="f.id ? 'Edit fee amount' : 'Add fee amount'" size="sm" (closed)="structForm.set(null)">
+      <form class="form" (ngSubmit)="submitStruct()" id="structform" novalidate>
+        <label>Fee head <span class="req">*</span>
+          <select name="h" [(ngModel)]="f.headId" [class.bad]="formTouched() && structErrors(f).head">
+            <option [ngValue]="null">Select…</option>
+            @for (h of heads(); track h.fee_head_id) { <option [ngValue]="h.fee_head_id">{{ h.name }}</option> }
+          </select>
+          @if (formTouched() && structErrors(f).head) { <small class="err">{{ structErrors(f).head }}</small> }
+        </label>
+        <label>Class
+          <select name="c" [(ngModel)]="f.classId"><option [ngValue]="null">All classes</option>@for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }</select>
+        </label>
+        <div class="two">
+          <label>Amount <span class="req">*</span><input type="number" name="a" step="0.01" min="0" [(ngModel)]="f.amount" [class.bad]="formTouched() && structErrors(f).amount" />
+            @if (formTouched() && structErrors(f).amount) { <small class="err">{{ structErrors(f).amount }}</small> }</label>
+          <label>Period<select name="p" [(ngModel)]="f.period">@for (p of periods; track p) { <option [value]="p">{{ p }}</option> }</select></label>
+        </div>
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="structForm.set(null)">Cancel</button>
+        <button type="submit" form="structform" class="btn btn--primary" [disabled]="busy()">Save</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (genForm(); as f) {
+    <app-modal title="Generate fees for a class" subtitle="Bills every active student from the fee structure" size="md" (closed)="genForm.set(null)">
+      <form class="form" (ngSubmit)="submitGenerate()" id="genform" novalidate>
+        <div class="two">
+          <label>Class <span class="req">*</span>
+            <select name="c" [(ngModel)]="f.classId" (ngModelChange)="onGenClass(f)" [class.bad]="formTouched() && genErrors(f).cls">
+              <option [ngValue]="null">Select…</option>@for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }
+            </select>
+            @if (formTouched() && genErrors(f).cls) { <small class="err">{{ genErrors(f).cls }}</small> }
+          </label>
+          <label>Section
+            <select name="s" [(ngModel)]="f.sectionId"><option [ngValue]="null">All sections</option>@for (s of sections(); track s.section_id) { <option [ngValue]="s.section_id">{{ s.name }}</option> }</select>
+          </label>
+        </div>
+        <div class="two">
+          <label>Due date<input type="date" name="d" [(ngModel)]="f.due" [min]="today" /></label>
+          <label>Label<input type="text" name="l" maxlength="60" [(ngModel)]="f.label" placeholder="e.g. Term 1 2026" /></label>
+        </div>
+        <fieldset class="picks">
+          <legend>Fees to generate</legend>
+          @for (s of genStructures(f); track s.fee_structure_id) {
+            <label class="check"><input type="checkbox" [name]="'g' + s.fee_structure_id" [checked]="f.ids.has(s.fee_structure_id)" (change)="toggleGen(f, s.fee_structure_id)" />
+              {{ s.fee_head_name }} · {{ s.amount | number: '1.2-2' }} <small class="muted">({{ s.class_name || 'All classes' }}, {{ s.period }})</small></label>
+          } @empty { <p class="muted">{{ f.classId ? 'No fee structure applies to this class. Add one first.' : 'Select a class to see its fees.' }}</p> }
+          @if (formTouched() && genErrors(f).ids) { <small class="err">{{ genErrors(f).ids }}</small> }
+        </fieldset>
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="genForm.set(null)">Cancel</button>
+        <button type="submit" form="genform" class="btn btn--primary" [disabled]="busy()">Generate</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (receipt(); as r) { <app-receipt [receipt]="r" [pdfPath]="'/fees/payments/' + r.payment_id + '/pdf'" [canSend]="canCollect" (send)="sendReceipt(r.payment_id)" (closed)="receipt.set(null)" /> }
+  @if (sendResult(); as s) { <app-send-result title="Fee reminders" [summary]="s" (closed)="sendResult.set(null)" /> }
 </div>
-
-<!-- COLLECT / LEDGER -->
-@if (tab()==='collect') {
-  <div class="row-form">
-    <label>Student ID <input type="number" [(ngModel)]="ledgerStudentId" placeholder="e.g. 1" /></label>
-    <button class="btn" (click)="loadLedger()">Load ledger</button>
-  </div>
-
-  @if (ledger()) {
-    <div class="totals">
-      <span>Net: <strong>{{ ledger()!.net_total | number:'1.2-2' }}</strong></span>
-      <span>Paid: <strong>{{ ledger()!.paid_total | number:'1.2-2' }}</strong></span>
-      <span class="bal">Balance: <strong>{{ ledger()!.balance | number:'1.2-2' }}</strong></span>
-    </div>
-    <table class="grid">
-      <thead><tr><th>Fee head</th><th>Amount</th><th>Discount</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
-      <tbody>
-        @for (l of ledger()!.items; track l.fee_assignment_id) {
-          <tr>
-            <td>{{ l.fee_head_name }}</td>
-            <td>{{ l.amount | number:'1.2-2' }}</td>
-            <td>{{ l.discount | number:'1.2-2' }}</td>
-            <td>{{ l.paid | number:'1.2-2' }}</td>
-            <td>{{ l.balance | number:'1.2-2' }}</td>
-            <td><span class="badge badge--{{ l.status }}">{{ l.status }}</span></td>
-          </tr>
-        } @empty { <tr><td colspan="6" class="muted">No fee demands for this student.</td></tr> }
-      </tbody>
-    </table>
-
-    @if (canManage) {
-      <fieldset class="panel">
-        <legend>Assign a fee demand</legend>
-        <select [(ngModel)]="assignHeadId">
-          <option [ngValue]="0">Fee head…</option>
-          @for (h of heads(); track h.fee_head_id) { <option [ngValue]="h.fee_head_id">{{ h.name }}</option> }
-        </select>
-        <input type="number" [(ngModel)]="assignAmount" placeholder="Amount" />
-        <button class="btn btn--primary" [disabled]="busy()" (click)="assign()">Assign</button>
-      </fieldset>
-    }
-
-    @if (canCollect) {
-      <fieldset class="panel">
-        <legend>Record a payment</legend>
-        <input type="number" [(ngModel)]="payAmount" placeholder="Amount" />
-        <select [(ngModel)]="payMode">
-          <option>Cash</option><option>Card</option><option>Online</option><option>Cheque</option><option>BankTransfer</option>
-        </select>
-        <button class="btn btn--primary" [disabled]="busy()" (click)="pay()">Collect &amp; issue receipt</button>
-      </fieldset>
-    }
-  }
-}
-
-<!-- FEE HEADS -->
-@if (tab()==='heads') {
-  @if (canManage) {
-    <div class="row-form">
-      <input type="text" [(ngModel)]="headName" placeholder="Fee head name (e.g. Tuition)" />
-      <input type="text" [(ngModel)]="headCode" placeholder="Code" style="width:120px" />
-      <button class="btn btn--primary" [disabled]="busy()" (click)="addHead()">Add fee head</button>
-    </div>
-  }
-  <table class="grid">
-    <thead><tr><th>Name</th><th>Code</th><th>Status</th></tr></thead>
-    <tbody>
-      @for (h of heads(); track h.fee_head_id) {
-        <tr><td>{{ h.name }}</td><td>{{ h.code }}</td><td>{{ h.is_active ? 'Active' : 'Inactive' }}</td></tr>
-      } @empty { <tr><td colspan="3" class="muted">No fee heads yet.</td></tr> }
-    </tbody>
-  </table>
-}
-
-<!-- DEFAULTERS -->
-@if (tab()==='defaulters') {
-  <table class="grid">
-    <thead><tr><th>Admission #</th><th>Student</th><th>Class</th><th>Balance</th></tr></thead>
-    <tbody>
-      @for (d of defaulters(); track d.student_id) {
-        <tr><td>{{ d.admission_number }}</td><td>{{ d.first_name }} {{ d.last_name }}</td><td>{{ d.class_name ?? '—' }}</td><td>{{ d.balance | number:'1.2-2' }}</td></tr>
-      } @empty { <tr><td colspan="4" class="muted">No outstanding balances.</td></tr> }
-    </tbody>
-  </table>
-}
-
-<!-- COLLECTION REPORT -->
-@if (tab()==='reports') {
-  @if (report()) {
-    <div class="totals">
-      <span>Period: {{ report()!.from }} → {{ report()!.to }}</span>
-      <span>Payments: <strong>{{ report()!.payment_count }}</strong></span>
-      <span class="bal">Total collected: <strong>{{ report()!.total_collected | number:'1.2-2' }}</strong></span>
-    </div>
-    <table class="grid">
-      <thead><tr><th>Mode</th><th>Amount</th></tr></thead>
-      <tbody>
-        @for (m of modes(report()); track m.mode) { <tr><td>{{ m.mode }}</td><td>{{ m.amt | number:'1.2-2' }}</td></tr> }
-        @empty { <tr><td colspan="2" class="muted">No collections in this period.</td></tr> }
-      </tbody>
-    </table>
-  }
-}

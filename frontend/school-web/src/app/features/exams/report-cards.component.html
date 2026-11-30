@@ -23,6 +23,7 @@
       </select>
     </label>
     <button class="btn btn--primary" (click)="generate()" [disabled]="!canGenerate()">Generate Report Cards</button>
+    @if (list()) { <button class="btn" (click)="sendAll()" [disabled]="sending()">💬 Send to guardians on WhatsApp</button> }
   </div>
 
   @if (loading()) {
@@ -45,7 +46,7 @@
               <td>{{ r.percentage | number:'1.0-2' }}%</td>
               <td>{{ r.grade ?? '—' }}</td>
               <td><span [class]="resultClass(r.result)">{{ r.result }}</span></td>
-              <td><button class="act" (click)="viewCard(r.student_id)">View / Print</button></td>
+              <td><button class="act" (click)="viewCard(r.student_id)">View / Print</button> <button class="act" (click)="pdf(r.student_id)">PDF</button></td>
             </tr>
           }
         </tbody>
@@ -56,3 +57,4 @@
     <p class="muted">Select an exam and class, then Generate Report Cards.</p>
   }
 </section>
+@if (sendResult(); as s) { <app-send-result title="Report cards" [summary]="s" (closed)="sendResult.set(null)" /> }

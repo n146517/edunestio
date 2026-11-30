@@ -50,6 +50,8 @@ public static class Permissions
     public const string FeeManage = "fee.manage";
     public const string FeeCollect = "fee.collect";
     public const string FeeReverse = "fee.reverse";
+    /// <summary>Student/guardian: view and pay own fees.</summary>
+    public const string FeeSelf = "fee.self";
 
     // Exams & Report Cards
     public const string ExamView = "exam.view";
@@ -76,6 +78,20 @@ public static class Permissions
     public const string AssignmentManage = "assignment.manage";
     public const string AssignmentSubmit = "assignment.submit";
 
+    // Teachers
+    public const string TeacherView = "teacher.view";
+    public const string TeacherManage = "teacher.manage";
+    /// <summary>Teacher self-service (own profile, attendance, leave, payslips).</summary>
+    public const string TeacherSelf = "teacher.self";
+    public const string PayrollView = "payroll.view";
+    public const string PayrollManage = "payroll.manage";
+    // Communication (school activities, WhatsApp message log)
+    public const string CommunicationView = "communication.view";
+    public const string CommunicationManage = "communication.manage";
+    // Holidays + transport
+    public const string HolidayManage = "holiday.manage";
+    public const string TransportView = "transport.view";
+    public const string TransportManage = "transport.manage";
     // Platform
     public const string TenantManage = "platform.tenant.manage";
 }

@@ -1,54 +1,69 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ApiService } from '../../core/services/api.service';
 import { AuthStore } from '../../core/auth/auth.store';
-import { StatusData } from '../../core/models/api.models';
+import { DashboardService } from './data/dashboard.service';
+import { AdminDashboard, Dashboard, TeacherDashboard } from '../../core/models/school.models';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { UpcomingHolidaysComponent } from '../holidays/ui/upcoming-holidays.component';
 
-type LoadState = 'loading' | 'success' | 'error';
+interface QuickLink { label: string; icon: string; route: string[]; perm: string; }
 
-interface ModuleCard {
-  label: string;
-  desc: string;
-  icon: string;
-  route: string[];
-  planned?: boolean;
-}
-
+/** Role-aware dashboard: school overview for staff, "my day" for teachers. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe, DecimalPipe, MoneyPipe, UpcomingHolidaysComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
 })
 export class DashboardComponent {
-  private readonly api = inject(ApiService);
+  private readonly api = inject(DashboardService);
   protected readonly store = inject(AuthStore);
 
-  protected readonly state = signal<LoadState>('loading');
-  protected readonly status = signal<StatusData | null>(null);
+  protected readonly data = signal<Dashboard | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly now = new Date();
 
-  /** Card-based module discovery (inspired by the brief's screenshots). */
-  protected readonly modules: ModuleCard[] = [
-    { label: 'Students', desc: 'Admissions, profiles, class enrolment and records.', icon: 'icons/students.svg', route: ['/students'] },
-    { label: 'Academic Setup', desc: 'Years, classes, sections and subjects.', icon: 'icons/academic.svg', route: ['/academic-setup'] },
-    { label: 'Admissions', desc: 'Enquiries, follow-ups and convert to students.', icon: 'icons/admissions.svg', route: ['/admissions'] },
-    { label: 'Attendance', desc: 'Daily and class-wise attendance marking.', icon: 'icons/attendance.svg', route: ['/attendance'] },
-    { label: 'Fees & Finance', desc: 'Fee structures, invoices, receipts and dues.', icon: 'icons/fees.svg', route: ['/fees'] },
-    { label: 'Exams & Report Cards', desc: 'Exam setup, marks entry, grading and results.', icon: 'icons/exams.svg', route: ['/exams'] }
+  protected readonly admin = computed<AdminDashboard | null>(() => { const d = this.data(); return d?.kind === 'admin' ? d : null; });
+  protected readonly teacher = computed<TeacherDashboard | null>(() => { const d = this.data(); return d?.kind === 'teacher' ? d : null; });
+  /** Staff posts without school-wide access (e.g. guard, librarian) get a lighter home. */
+  protected readonly staffHome = computed(() => !!this.admin() && !this.store.hasPermission('student.view'));
+  protected readonly maxFee = computed(() => Math.max(1, ...(this.admin()?.fees?.trend.map((t) => t.amount) ?? [1])));
+  protected readonly maxStaff = computed(() => Math.max(1, ...(this.admin()?.staff_by_position?.map((s) => s.count) ?? [1])));
+  protected readonly maxClass = computed(() => Math.max(1, ...(this.admin()?.class_strength.map((c) => c.students) ?? [1])));
+
+  private readonly allLinks: QuickLink[] = [
+    { label: 'Mark attendance', icon: '✅', route: ['/attendance'], perm: 'attendance.mark' },
+    { label: 'Collect fees', icon: '💳', route: ['/fees'], perm: 'fee.collect' },
+    { label: 'Add student', icon: '👨‍🎓', route: ['/students', 'new'], perm: 'student.create' },
+    { label: 'Enquiries', icon: '📞', route: ['/admissions'], perm: 'admission.view' },
+    { label: 'Marks entry', icon: '📝', route: ['/exams', 'marks'], perm: 'exam.marks' },
+    { label: 'Assignments', icon: '📒', route: ['/assignments'], perm: 'assignment.manage' },
+    { label: 'Timetable', icon: '🗓️', route: ['/timetable'], perm: 'timetable.manage' },
+    { label: 'Teachers', icon: '👩‍🏫', route: ['/staff-hr'], perm: 'teacher.view' },
+    { label: 'Announcements', icon: '📢', route: ['/communication'], perm: 'communication.manage' },
+    { label: 'Leave requests', icon: '🏖️', route: ['/leave', 'requests'], perm: 'leave.manage' },
+    { label: 'My attendance', icon: '🗓️', route: ['/my-staff-attendance'], perm: 'teacher.self' },
+    { label: 'My salary', icon: '💰', route: ['/my-salary'], perm: 'teacher.self' },
+    { label: 'Staff HR', icon: '🧑‍💼', route: ['/staff-hr'], perm: 'teacher.manage' }
   ];
+  protected readonly links = this.allLinks.filter((l) => this.store.hasPermission(l.perm));
 
-  constructor() {
-    this.loadStatus();
+  constructor() { this.load(); }
+
+  protected load(): void {
+    this.failed.set(false);
+    this.api.get().subscribe({ next: (d) => this.data.set(d), error: () => this.failed.set(true) });
   }
 
-  protected loadStatus(): void {
-    this.state.set('loading');
-    this.api.getStatus().subscribe({
-      next: (s) => {
-        this.status.set(s);
-        this.state.set('success');
-      },
-      error: () => this.state.set('error')
-    });
+  protected greeting(): string {
+    const h = this.now.getHours();
+    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   }
+
+  /** stroke-dasharray for a 0–100 ring with r=52 (circumference ≈ 326.7). */
+  protected ring(p: number | null): string { const c = 326.7; const v = Math.max(0, Math.min(100, p ?? 0)); return `${(v / 100) * c} ${c}`; }
+
+  protected barHeight(p: number | null): number { return p === null ? 0 : Math.max(3, p); }
+  protected time(t: string | null): string { return t ? t.slice(0, 5) : ''; }
 }

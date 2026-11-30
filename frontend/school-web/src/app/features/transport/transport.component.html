@@ -1,0 +1,212 @@
+<div class="ux">
+  <header class="fx-head">
+    <div><h1>Transport</h1><p>Routes with stop-wise fares, vehicles and the students who use them. Transport fees go straight into each student's fee ledger.</p></div>
+  </header>
+
+  <nav class="tabs" aria-label="Transport sections">
+    <button type="button" [class.on]="tab() === 'routes'" (click)="setTab('routes')">🛣️ Routes &amp; stops</button>
+    <button type="button" [class.on]="tab() === 'vehicles'" (click)="setTab('vehicles')">🚌 Vehicles</button>
+    <button type="button" [class.on]="tab() === 'students'" (click)="setTab('students')">🧒 Students</button>
+    @if (canManage) { <button type="button" [class.on]="tab() === 'fees'" (click)="setTab('fees')">💰 Monthly fees</button> }
+  </nav>
+
+  @switch (tab()) {
+    <!-- ======================= ROUTES ======================= -->
+    @case ('routes') {
+      @if (canManage) { <div class="row-gap" style="justify-content:flex-end;margin-bottom:1rem"><button type="button" class="btn btn--primary" (click)="openRoute()">＋ Add route</button></div> }
+      <div class="rgrid">
+        @for (r of routes()?.items; track r.route_id) {
+          <article class="rc" [class.rc--off]="!r.is_active">
+            <header>
+              <span class="rc__ic">🚌</span>
+              <div style="flex:1;min-width:0"><h3>{{ r.name }}</h3><div class="path">{{ r.start_point || 'School' }} → {{ r.end_point || 'End of route' }}</div></div>
+              @if (!r.is_active) { <span class="chip chip--due">Inactive</span> }
+            </header>
+            <ul class="stops">
+              @for (s of r.stops; track s.stop_id) {
+                <li><span>{{ s.name }}<br /><small>{{ t5(s.pickup_time) || 'no time' }} · {{ s.students }} student(s)</small></span><b>{{ s.monthly_fare | money: currency() }}</b></li>
+              }
+            </ul>
+            <div class="path">{{ r.students }} student(s){{ r.capacity ? ' of ' + r.capacity + ' seats' : ' · no vehicle seats set' }}</div>
+            @if (r.capacity) { <div class="cap"><i [class.full]="pct(r) >= 100" [style.width.%]="pct(r)"></i></div> }
+            @if (canManage) {
+              <footer><button type="button" class="btn btn--sm" (click)="openRoute(r)">✏️ Edit</button><span class="grow"></span><button type="button" class="ic" aria-label="Delete route" (click)="removeRoute(r)">🗑️</button></footer>
+            }
+          </article>
+        } @empty { <div class="card empty" style="grid-column:1/-1"><div class="empty__ic">🛣️</div><h3>No routes yet</h3><p>Add a route and its stops with the monthly fare of each stop.</p></div> }
+      </div>
+    }
+
+    <!-- ======================= VEHICLES ======================= -->
+    @case ('vehicles') {
+      <article class="card">
+        <div class="card__head"><h3>Vehicles</h3>@if (canManage) { <button type="button" class="btn btn--primary btn--sm" (click)="openVehicle()">＋ Add vehicle</button> }</div>
+        <div class="tablewrap"><table class="tbl">
+          <thead><tr><th>Vehicle</th><th>Route</th><th class="r">Seats</th><th>Driver</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            @for (v of vehicles(); track v.vehicle_id) {
+              <tr>
+                <td><b>{{ v.reg_number }}</b><br /><small class="muted">{{ v.vehicle_type }}</small></td>
+                <td>{{ v.route_name || '—' }}@if (v.route_id) { <br /><small class="muted">{{ v.route_students }} students on route</small> }</td>
+                <td class="r">{{ v.capacity }}</td>
+                <td>{{ v.driver_name || '—' }}<br /><small class="muted">{{ v.driver_phone }}{{ v.attendant_name ? ' · attendant ' + v.attendant_name : '' }}</small></td>
+                <td><span class="st" [class.st--active]="v.is_active" [class.st--inactive]="!v.is_active">{{ v.is_active ? 'Active' : 'Inactive' }}</span></td>
+                <td class="acts">@if (canManage) { <button type="button" class="ic" aria-label="Edit" (click)="openVehicle(v)">✏️</button><button type="button" class="ic" aria-label="Delete" (click)="removeVehicle(v)">🗑️</button> }</td>
+              </tr>
+            } @empty { <tr><td colspan="6" class="muted pad">No vehicles yet.</td></tr> }
+          </tbody></table></div>
+      </article>
+    }
+
+    <!-- ======================= STUDENTS ======================= -->
+    @case ('students') {
+      <article class="card">
+        <div class="card__head">
+          <h3>Students on transport</h3>
+          <div class="row-gap">
+            <select [(ngModel)]="stFilter.routeId" (ngModelChange)="loadStudents()" aria-label="Route"><option [ngValue]="null">All routes</option>@for (r of routes()?.items; track r.route_id) { <option [ngValue]="r.route_id">{{ r.name }}</option> }</select>
+            <select [(ngModel)]="stFilter.status" (ngModelChange)="loadStudents()" aria-label="Status"><option value="Active">Active</option><option value="Stopped">Stopped</option></select>
+            <input type="search" placeholder="Search student" [(ngModel)]="stFilter.search" (ngModelChange)="onSearch()" />
+            @if (canManage) { <button type="button" class="btn btn--primary" (click)="openAssign()">＋ Add student</button> }
+          </div>
+        </div>
+        <div class="tablewrap"><table class="tbl">
+          <thead><tr><th>Student</th><th>Class</th><th>Route / stop</th><th class="r">Monthly fare</th><th>Since</th><th></th></tr></thead>
+          <tbody>
+            @for (s of students(); track s.st_id) {
+              <tr>
+                <td><b>{{ s.first_name }} {{ s.last_name }}</b><br /><small class="muted">{{ s.admission_number }}</small></td>
+                <td>{{ s.class_name || '—' }}{{ s.section_name ? '-' + s.section_name : '' }}</td>
+                <td>{{ s.route_name }}<br /><small class="muted">{{ s.stop_name }}</small></td>
+                <td class="r"><b>{{ s.monthly_fare | money: currency() }}</b></td>
+                <td>{{ s.start_date | date: 'dd MMM yyyy' }}@if (s.status === 'Stopped') { <br /><small class="muted">stopped {{ s.end_date | date: 'dd MMM' }}{{ s.stop_reason ? ' · ' + s.stop_reason : '' }}</small> }</td>
+                <td class="acts">@if (canManage && s.status === 'Active') { <button type="button" class="btn btn--sm" (click)="openChange(s)">Change</button><button type="button" class="btn btn--sm" (click)="openStop(s)">Stop</button> }</td>
+              </tr>
+            } @empty { <tr><td colspan="6" class="muted pad">No students found.</td></tr> }
+          </tbody></table></div>
+      </article>
+    }
+
+    <!-- ======================= FEES ======================= -->
+    @case ('fees') {
+      <article class="card">
+        <h3>Bill transport fees for a month</h3>
+        <p class="muted">A student is billed automatically for the current month when added. Use this each month to bill everyone on transport; it never bills the same month twice.</p>
+        <div class="filters">
+          <label>Month<select [(ngModel)]="feeMonth" name="fm">@for (m of months; track $index) { <option [ngValue]="$index + 1">{{ m }}</option> }</select></label>
+          <label>Year<input type="number" [(ngModel)]="feeYear" name="fy" min="2020" max="2100" style="width:100px" /></label>
+          <label>Due date<input type="date" [(ngModel)]="feeDue" name="fd" /></label>
+          <div class="filters__btns"><button type="button" class="btn btn--primary" [disabled]="busy()" (click)="generate()">⚙️ Generate fees</button></div>
+        </div>
+        <p class="hint">Guardians then see the amount in My Fees, can pay online, and get the receipt PDF on WhatsApp.</p>
+      </article>
+    }
+  }
+
+  <!-- route modal -->
+  @if (routeForm(); as f) {
+    <app-modal [title]="f.id ? 'Edit route' : 'Add route'" subtitle="Each stop has its own monthly fare" size="lg" (closed)="routeForm.set(null)">
+      <form class="form" (ngSubmit)="saveRoute()" id="rform" novalidate>
+        <div class="two">
+          <label>Route name <span class="req">*</span><input type="text" name="n" maxlength="120" [(ngModel)]="f.name" placeholder="e.g. Route A - City" [class.bad]="touched() && routeErrors(f)['name']" />
+            @if (touched() && routeErrors(f)['name']) { <small class="err">{{ routeErrors(f)['name'] }}</small> }</label>
+          <label>Description<input type="text" name="d" maxlength="300" [(ngModel)]="f.description" /></label>
+        </div>
+        <div class="two">
+          <label>Starts from<input type="text" name="s" maxlength="150" [(ngModel)]="f.start" placeholder="School" /></label>
+          <label>Ends at<input type="text" name="e" maxlength="150" [(ngModel)]="f.end" placeholder="Last stop" /></label>
+        </div>
+        <div class="sect">Stops (in pickup order)</div>
+        @for (s of f.stops; track $index) {
+          <div class="stoprow">
+            <label>Stop<input type="text" [name]="'sn' + $index" maxlength="150" [(ngModel)]="s.name" [class.bad]="touched() && routeErrors(f)['stop' + $index]" />
+              @if (touched() && routeErrors(f)['stop' + $index]) { <small class="err">{{ routeErrors(f)['stop' + $index] }}</small> }</label>
+            <label>Pickup<input type="time" [name]="'st' + $index" [(ngModel)]="s.time" /></label>
+            <label>Fare / month<input type="number" [name]="'sf' + $index" min="0" step="0.01" [(ngModel)]="s.fare" [class.bad]="touched() && routeErrors(f)['fare' + $index]" />
+              @if (touched() && routeErrors(f)['fare' + $index]) { <small class="err">{{ routeErrors(f)['fare' + $index] }}</small> }</label>
+            <button type="button" class="ic" style="margin-top:1.4rem" aria-label="Remove stop" [disabled]="f.stops.length === 1" (click)="removeStop(f, $index)">✕</button>
+          </div>
+        }
+        <button type="button" class="btn btn--sm" style="width:fit-content" (click)="addStop(f)">＋ Add stop</button>
+        <label class="check"><input type="checkbox" name="a" [(ngModel)]="f.active" /> Route is active</label>
+      </form>
+      <div footer><button type="button" class="btn" (click)="routeForm.set(null)">Cancel</button><button type="submit" form="rform" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save route' }}</button></div>
+    </app-modal>
+  }
+
+  <!-- vehicle modal -->
+  @if (vehicleForm(); as f) {
+    <app-modal [title]="f.id ? 'Edit vehicle' : 'Add vehicle'" size="md" (closed)="vehicleForm.set(null)">
+      <form class="form" (ngSubmit)="saveVehicle()" id="vform" novalidate>
+        <div class="two">
+          <label>Registration no. <span class="req">*</span><input type="text" name="r" maxlength="30" [(ngModel)]="f.reg" [class.bad]="touched() && vehicleErrors(f)['reg']" />
+            @if (touched() && vehicleErrors(f)['reg']) { <small class="err">{{ vehicleErrors(f)['reg'] }}</small> }</label>
+          <label>Type<select name="t" [(ngModel)]="f.type"><option>Bus</option><option>Mini bus</option><option>Van</option><option>Other</option></select></label>
+        </div>
+        <div class="two">
+          <label>Seats <span class="req">*</span><input type="number" name="c" min="1" max="200" [(ngModel)]="f.capacity" [class.bad]="touched() && vehicleErrors(f)['capacity']" />
+            @if (touched() && vehicleErrors(f)['capacity']) { <small class="err">{{ vehicleErrors(f)['capacity'] }}</small> }</label>
+          <label>Route<select name="ro" [(ngModel)]="f.routeId"><option [ngValue]="null">Not assigned</option>@for (r of activeRoutes(); track r.route_id) { <option [ngValue]="r.route_id">{{ r.name }}</option> }</select></label>
+        </div>
+        <div class="two">
+          <label>Driver name<input type="text" name="dn" maxlength="120" [(ngModel)]="f.driver" /></label>
+          <label>Driver phone<input type="tel" name="dp" maxlength="40" [(ngModel)]="f.phone" [class.bad]="touched() && vehicleErrors(f)['phone']" />
+            @if (touched() && vehicleErrors(f)['phone']) { <small class="err">{{ vehicleErrors(f)['phone'] }}</small> }</label>
+        </div>
+        <label>Attendant / helper<input type="text" name="at" maxlength="120" [(ngModel)]="f.attendant" /></label>
+        <label class="check"><input type="checkbox" name="a" [(ngModel)]="f.active" /> Vehicle is in use</label>
+      </form>
+      <div footer><button type="button" class="btn" (click)="vehicleForm.set(null)">Cancel</button><button type="submit" form="vform" class="btn btn--primary" [disabled]="busy()">Save vehicle</button></div>
+    </app-modal>
+  }
+
+  <!-- assign modal -->
+  @if (assign(); as f) {
+    <app-modal title="Add student to transport" subtitle="This month's fare is added to the student's fees" size="md" (closed)="assign.set(null)">
+      <form class="form" (ngSubmit)="saveAssign()" id="aform" novalidate>
+        <div>
+          @if (f.picked; as p) {
+            <div class="picked"><span><b>{{ p.first_name }} {{ p.last_name }}</b> · {{ p.admission_number }} · {{ p.class_name || '—' }}</span><button type="button" class="btn btn--sm" (click)="f.picked = null">Change</button></div>
+          } @else {
+            <label>Student <span class="req">*</span><input type="search" name="q" [(ngModel)]="f.query" (ngModelChange)="onCandidateSearch(f)" placeholder="Search by name or admission no." autocomplete="off" [class.bad]="touched() && assignErrors(f)['student']" /></label>
+            <ul class="hits2">@for (c of candidates(); track c.student_id) { <li (click)="f.picked = c">{{ c.first_name }} {{ c.last_name }} <small class="muted">· {{ c.admission_number }} · {{ c.class_name || '—' }}{{ c.section_name ? '-' + c.section_name : '' }}</small></li> } @empty { <li class="muted">No students found (students already on transport are hidden).</li> }</ul>
+            @if (touched() && assignErrors(f)['student']) { <small class="err">{{ assignErrors(f)['student'] }}</small> }
+          }
+        </div>
+        <label>Route <span class="req">*</span>
+          <select name="r" [(ngModel)]="f.routeId" (ngModelChange)="f.stopId = null" [class.bad]="touched() && assignErrors(f)['route']"><option [ngValue]="null">Select…</option>@for (r of activeRoutes(); track r.route_id) { <option [ngValue]="r.route_id">{{ r.name }} ({{ r.students }}{{ r.capacity ? '/' + r.capacity : '' }})</option> }</select>
+          @if (touched() && assignErrors(f)['route']) { <small class="err">{{ assignErrors(f)['route'] }}</small> }</label>
+        <label>Pickup stop <span class="req">*</span>
+          <select name="s" [(ngModel)]="f.stopId" [disabled]="!f.routeId" [class.bad]="touched() && assignErrors(f)['stop']"><option [ngValue]="null">Select…</option>@for (s of stopsOf(f.routeId); track s.stop_id) { <option [ngValue]="s.stop_id">{{ s.name }} · {{ s.monthly_fare | money: currency() }}/month</option> }</select>
+          @if (touched() && assignErrors(f)['stop']) { <small class="err">{{ assignErrors(f)['stop'] }}</small> }</label>
+        <label>Start date <span class="req">*</span><input type="date" name="d" [(ngModel)]="f.start" /></label>
+        @if (fareOf(f.routeId, f.stopId); as fare) { <p class="due-note">Monthly transport fee: <b>{{ fare | money: currency() }}</b></p> }
+      </form>
+      <div footer><button type="button" class="btn" (click)="assign.set(null)">Cancel</button><button type="submit" form="aform" class="btn btn--primary" [disabled]="busy()">Add to transport</button></div>
+    </app-modal>
+  }
+
+  <!-- stop modal -->
+  @if (stopForm(); as f) {
+    <app-modal title="Stop transport" [subtitle]="f.s.first_name + ' ' + f.s.last_name" size="sm" (closed)="stopForm.set(null)">
+      <form class="form" (ngSubmit)="saveStop()" id="sform" novalidate>
+        <label>Last day of transport<input type="date" name="d" [(ngModel)]="f.date" [min]="f.s.start_date.slice(0, 10)" /></label>
+        <label>Reason<input type="text" name="r" maxlength="300" [(ngModel)]="f.reason" placeholder="e.g. moved house" /></label>
+        <p class="hint">Fees already billed stay in the ledger. No new monthly fees are created after this.</p>
+      </form>
+      <div footer><button type="button" class="btn" (click)="stopForm.set(null)">Cancel</button><button type="submit" form="sform" class="btn btn--danger" [disabled]="busy()">Stop transport</button></div>
+    </app-modal>
+  }
+
+  <!-- change modal -->
+  @if (changeForm(); as f) {
+    <app-modal title="Change route / stop" [subtitle]="f.s.first_name + ' ' + f.s.last_name" size="sm" (closed)="changeForm.set(null)">
+      <form class="form" (ngSubmit)="saveChange()" id="cform" novalidate>
+        <label>Route<select name="r" [(ngModel)]="f.routeId" (ngModelChange)="f.stopId = stopsOf(f.routeId)[0]?.stop_id ?? 0">@for (r of activeRoutes(); track r.route_id) { <option [ngValue]="r.route_id">{{ r.name }}</option> }</select></label>
+        <label>Stop<select name="s" [(ngModel)]="f.stopId">@for (s of stopsOf(f.routeId); track s.stop_id) { <option [ngValue]="s.stop_id">{{ s.name }} · {{ s.monthly_fare | money: currency() }}</option> }</select></label>
+        <p class="hint">The new fare applies from the next month billed. Fees already billed do not change.</p>
+      </form>
+      <div footer><button type="button" class="btn" (click)="changeForm.set(null)">Cancel</button><button type="submit" form="cform" class="btn btn--primary" [disabled]="busy()">Save</button></div>
+    </app-modal>
+  }
+</div>

@@ -1,4 +1,4 @@
-using EduNestIO.Common.DTOs;
+﻿using EduNestIO.Common.DTOs;
 using EduNestIO.WebServices.DataAccess;
 using static EduNestIO.WebServices.Business.DBManagerDA;
 
@@ -9,7 +9,7 @@ public class AssignmentBL
 {
     private static AssignmentDA Da() => (AssignmentDA)GetDBObject(DAType.Assignment)!;
 
-    public DbResult Save(int tenantId, AssignmentVO vo)
+    public DbResult Save(int tenantId, AssignmentVO vo, long? enforceTeacher = null)
     {
         AssignmentDA? da = null;
         try
@@ -25,17 +25,18 @@ public class AssignmentBL
                 title = vo.Title,
                 description = vo.Description,
                 due_date = vo.DueDate,
-                max_marks = vo.MaxMarks
+                max_marks = vo.MaxMarks,
+                enforce_teacher_user_id = enforceTeacher
             };
             return da.Save(tenantId, payload);
         }
         finally { ReleaseDBObject(da); }
     }
 
-    public DbResult List(int tenantId, long? classId, long? sectionId, long? subjectId)
+    public DbResult List(int tenantId, long? classId, long? sectionId, long? subjectId, long? teacherUser = null)
     {
         AssignmentDA? da = null;
-        try { da = Da(); return da.List(tenantId, classId, sectionId, subjectId); }
+        try { da = Da(); return da.List(tenantId, classId, sectionId, subjectId, teacherUser); }
         finally { ReleaseDBObject(da); }
     }
 
@@ -72,15 +73,18 @@ public class AssignmentBL
         {
             da = Da();
             var payload = new { submission_id = vo.SubmissionId, marks = vo.Marks, feedback = vo.Feedback, actor_user_id = actorUserId };
-            return da.Grade(tenantId, payload);
+            var result = da.Grade(tenantId, payload);
+            if (result.result_code == 0)
+                new NotificationBL().NotifyAssignmentGradedAsync(tenantId, actorUserId, vo.SubmissionId);
+            return result;
         }
         finally { ReleaseDBObject(da); }
     }
 
-    public DbResult Delete(int tenantId, long assignmentId)
+    public DbResult Delete(int tenantId, long assignmentId, long? enforceTeacher = null)
     {
         AssignmentDA? da = null;
-        try { da = Da(); return da.Delete(tenantId, assignmentId); }
+        try { da = Da(); return da.Delete(tenantId, assignmentId, enforceTeacher); }
         finally { ReleaseDBObject(da); }
     }
 }

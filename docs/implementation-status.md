@@ -81,3 +81,31 @@ Legend: ✅ Done · 🟡 Partial · ⬜ Planned (scaffolded placeholder only)
 4. Angular feature + route + nav entry (replace the placeholder).
 5. Tenant-isolation + permission tests.
 6. Update this file.
+
+## Update: fees, teachers, communication, dashboard
+| Module | Status | Notes |
+|---|---|---|
+| Fees & Finance v2 | Done | Overview KPIs/charts, collect (select dues, part payment, validation, receipt popup/print), edit/waive/delete demand, class-wide fee generation, payments list + CSV + reversal with reason, dues with WhatsApp reminders, reports. Student/guardian **My Fees** with online payment; public WhatsApp pay link. Gateway adapter: Mock (dev) and Razorpay. |
+| Teachers | Done | Profile, subjects per class, class-teacher assignment (one per class/section), login created atomically, status (Active/OnLeave/Inactive/Resigned, revokes sessions), password reset, safe delete. Existing teacher logins were backfilled as profiles. |
+| Communication | Done | School activities/notices, announcements, WhatsApp message log with de-duplication. Automatic WhatsApp for absence, assignment marks and receipts. Manual (wa.me) or WhatsApp Cloud API delivery. |
+| Dashboard | Done | Admin/Principal overview (students, teachers, attendance trend, fee trend, dues, enquiries, leave, messages, activities, exams) and teacher "my day" view. Sections appear only with the matching permission. |
+Not covered: exam-result WhatsApp messages, student/guardian view of activities, real gateway/WhatsApp credentials (provider adapters are ready; keys must be supplied).
+## Update: teacher portal, staff attendance/leave, salary, notifications (migration 36)
+| Area | Status | Notes |
+|---|---|---|
+| Teacher self-service | Done | Own profile + weekly timetable, subjects, class-teacher info; own attendance (Present/Late/Half day/Absent, once a day, admin override locks it); own leave (Casual/Sick/Earned/Unpaid/Other, overlap check, cancel); own salary structure and paid payslips (printable). Teacher leave is stored apart from student leave. |
+| Staff HR (admin) | Done | Daily teacher attendance sheet (edit any day, teacher is notified), monthly report, leave approve/reject/revoke (approval fills attendance with Leave), salary structures with history, monthly payroll from attendance (absent and unpaid leave deducted, unmarked days not), bonus/adjustment, mark paid, printable slips. School week is Mon-Sat. |
+| Notifications | Done | In-app bell for every user. Principal/SchoolAdmin are notified when a teacher marks attendance (present, absent, late) or applies/cancels leave; teachers are notified of admin attendance edits, leave decisions, salary changes and salary payments. |
+| Assignments for teachers | Done | A teacher sees and edits only assignments they created or for their subjects/classes; student submissions open per assignment. |
+## Update: staff positions (migration 37)
+Each school defines its own posts (Teacher, Accountant, HR, Guard, ... as many or as few as it needs) under Staff HR > Positions, with quick templates.
+A position sets: access after login (system role, or "General staff" = own portal only), teaching or not, Mon-Fri or Mon-Sat, shift start + grace (late is applied automatically), whether staff mark their own attendance (guards can be marked by admin), paid leave days per year (casual/sick/earned, blank = unlimited), and a default salary that can be applied to everyone holding the post.
+Every staff member (teaching or not, with or without a login) has a position. Changing it re-assigns the login's role. Leave requests are checked against the position's quota; weekly offs are skipped in leave days, attendance and payroll. Menus follow the post's permissions, plus a "My Work" group (profile, attendance, leave, salary) for everyone.
+## Update: holidays, transport, PDF documents (migration 38)
+| Area | Status | Notes |
+|---|---|---|
+| Holidays | Done | Yearly calendar (Public / School / Vacation / Emergency; for everyone, students or staff). Shown on every portal (student, guardian, staff, admin). Add/edit/cancel; "notify now" sends an in-app notification plus WhatsApp to guardians and staff phones. Staff attendance, leave days and payroll treat a staff holiday like a weekly off. |
+| Transport | Done | Routes with stop-wise monthly fare, vehicles (seats, driver), students on transport, change/stop. A student on transport is billed monthly into the normal fee ledger (fee head TRANSPORT); billing is idempotent and the current month is billed when the student is added. Guardian sees route, stop, driver and fare in My Fees. |
+| PDF documents | Done | Server-made PDFs (QuestPDF) for fee receipts, salary slips and report cards. Five formats (Classic, Modern, Compact, Elegant, Minimal) chosen per document in Settings, with school address/phone/email/footer and a sample Preview. Students/guardians download receipts, staff download salary slips, public WhatsApp links open the PDF without login (expiring token). |
+| WhatsApp documents | Done | Receipt on every payment, salary slip when salary is paid (to the staff phone), report cards for a class (published exams only), holiday notices. With the Cloud API the PDF is attached (inside the 24-hour window, otherwise the text with link is used); in Manual mode the message carries the PDF link. |
+Config: `App:PublicApiUrl` is the public address of this API (used in PDF links). Not verified here: the PDF layouts were checked for generation and size only, not visually.

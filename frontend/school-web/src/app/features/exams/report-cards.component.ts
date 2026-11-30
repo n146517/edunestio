@@ -2,17 +2,21 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { ExamService } from '../../core/services/exam.service';
-import { AcademicService } from '../../core/services/academic.service';
-import { AcademicYearStore } from '../../core/state/academic-year.store';
+import { ExamService } from './data/exam.service';
+import { AcademicService } from '../academic/data/academic.service';
+import { AcademicYearStore } from '../academic/data/academic-year.store';
 import { NotificationService } from '../../core/services/notification.service';
 import { Exam, ReportCardList, Section } from '../../core/models/api.models';
 import { ExamTabsComponent } from './exam-tabs.component';
+import { DocumentService } from '../../core/services/document.service';
+import { ConfirmService } from '../../shared/ui/confirm.service';
+import { SendResultComponent } from '../communication/ui/send-result.component';
+import { SendSummary } from '../../core/models/school.models';
 
 /** Class-wise report cards (screen 9). */
 @Component({
   selector: 'app-report-cards',
-  imports: [FormsModule, DecimalPipe, ExamTabsComponent],
+  imports: [FormsModule, DecimalPipe, ExamTabsComponent, SendResultComponent],
   templateUrl: './report-cards.component.html',
   styleUrl: './report-cards.component.scss'
 })
@@ -21,6 +25,10 @@ export class ReportCardsComponent {
   private readonly academic = inject(AcademicService);
   private readonly notify = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly docs = inject(DocumentService);
+  private readonly confirm = inject(ConfirmService);
+  protected readonly sendResult = signal<SendSummary | null>(null);
+  protected readonly sending = signal(false);
   private readonly yearStore = inject(AcademicYearStore);
 
   protected readonly exams = signal<Exam[]>([]);
@@ -50,6 +58,21 @@ export class ReportCardsComponent {
   protected onClassChange(): void {
     this.sectionId = 0; this.list.set(null); this.sections.set([]);
     if (this.classId) this.academic.listSections(this.classId).subscribe((s) => this.sections.set(s));
+  }
+
+  protected pdf(studentId: number): void { this.docs.pdf(`/exams/${this.examId}/report-card/${studentId}/pdf`, `Report-card-${studentId}.pdf`); }
+
+  protected async sendAll(): Promise<void> {
+    const l = this.list();
+    if (!l) return;
+    if (!l.is_published) { this.notify.info('Publish the exam results first. Guardians only receive published report cards.'); return; }
+    const c = await this.confirm.ask({ title: 'Send report cards on WhatsApp?', message: `Each guardian of the  student(s) listed gets the report card (marks, percentage, grade, result) with a PDF download.`, confirmText: 'Send to guardians' });
+    if (!c.ok) return;
+    this.sending.set(true);
+    this.api.sendReportCards(this.examId, this.classId, this.sectionId || null).subscribe({
+      next: (r) => { this.sending.set(false); if (r.isSuccess && r.data) this.sendResult.set(r.data); else this.notify.error(r.resultCodeDescription ?? 'Failed.'); },
+      error: () => this.sending.set(false)
+    });
   }
 
   protected canGenerate(): boolean { return !!(this.examId && this.classId); }

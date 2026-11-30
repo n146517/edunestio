@@ -36,6 +36,7 @@ public class Startup
         ConfigurationRoot = builder.Build();
 
         AppConfig.LoadParameters(ConfigurationRoot);
+        AppConfig.IsProduction = _env.IsProduction();
         LogWriter.Configure(AppConfig.LogDirectory, LoggingLevel.Detail);
 
         // Npgsql legacy switches for timestamptz behaviour (as in reference).
@@ -71,6 +72,14 @@ public class Startup
             .AddScheme<AuthenticationSchemeOptions, TokenAuthenticationHandler>(
                 TokenAuthenticationHandler.SchemeName, null);
         services.AddAuthorization();
+        // Public pay-link endpoints are anonymous, so cap them per client IP.
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy("public-pay", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 40, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        });
 
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(c =>
@@ -104,6 +113,7 @@ public class Startup
 
         app.UseRouting();
         app.UseCors();
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 

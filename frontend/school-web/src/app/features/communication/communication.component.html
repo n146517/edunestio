@@ -1,0 +1,187 @@
+<div class="ux">
+  <header class="fx-head">
+    <div>
+      <h1>Communication</h1>
+      <p>School activities and WhatsApp messages to guardians: fees, absence, marks and announcements.</p>
+    </div>
+    @if (canManage && tab() === 'activities') { <button type="button" class="btn btn--primary" (click)="openAct()">＋ New activity</button> }
+  </header>
+
+  @if (config(); as c) {
+    <div class="alert" [class.alert--ok]="c.automatic" [class.alert--warn]="!c.automatic" style="margin-bottom:1rem">
+      💬 WhatsApp delivery: <b>{{ c.provider }}</b>.
+      @if (!c.automatic) { Messages are prepared automatically; tap <b>Open WhatsApp</b> in the Message log to send each one from your school number. }
+      @else { Messages are delivered automatically. }
+    </div>
+  }
+
+  <nav class="tabs" aria-label="Communication sections">
+    <button type="button" [class.on]="tab() === 'activities'" (click)="setTab('activities')">🎉 Activities</button>
+    @if (canManage) { <button type="button" [class.on]="tab() === 'announce'" (click)="setTab('announce')">📢 Announcement</button> }
+    <button type="button" [class.on]="tab() === 'log'" (click)="setTab('log')">📜 Message log</button>
+  </nav>
+
+  @switch (tab()) {
+    <!-- ======================= ACTIVITIES ======================= -->
+    @case ('activities') {
+      <article class="card">
+        <form class="filters" (ngSubmit)="loadActivities()">
+          <label>Show
+            <select name="sc" [(ngModel)]="scope" (ngModelChange)="loadActivities()"><option value="upcoming">Upcoming</option><option value="past">Past</option><option value="">All</option></select></label>
+          <label>Type
+            <select name="ty" [(ngModel)]="typeFilter" (ngModelChange)="loadActivities()"><option value="">All types</option>@for (t of types; track t) { <option [value]="t">{{ t }}</option> }</select></label>
+          <label>Search<input type="search" name="q" [(ngModel)]="actSearch" placeholder="Title or venue" /></label>
+          <div class="filters__btns"><button type="submit" class="btn">Search</button></div>
+        </form>
+        <div class="acts-grid">
+          @for (a of activities(); track a.activity_id) {
+            <article class="act">
+              <div class="act__date"><b>{{ a.start_date | date: 'dd' }}</b><span>{{ a.start_date | date: 'MMM' }}</span></div>
+              <div class="act__body">
+                <div class="act__top"><span class="chip chip--info">{{ icon(a.activity_type) }} {{ a.activity_type }}</span>
+                  <span class="chip">{{ a.class_name || 'Whole school' }}</span></div>
+                <h3>{{ a.title }}</h3>
+                <p class="muted">
+                  {{ a.start_date | date: 'EEE, dd MMM yyyy' }}{{ a.end_date && d10(a.end_date) !== d10(a.start_date) ? ' – ' + (a.end_date | date: 'dd MMM') : '' }}{{ a.start_time ? ' · ' + a.start_time.slice(0, 5) : '' }}{{ a.venue ? ' · ' + a.venue : '' }}
+                </p>
+                @if (a.description) { <p class="act__desc">{{ a.description }}</p> }
+                <div class="act__foot">
+                  @if (a.notified_at) { <span class="chip chip--ok">✓ Sent to {{ a.notified_count }} guardians</span> } @else { <span class="chip chip--warn">Not sent yet</span> }
+                  @if (canManage) {
+                    <span class="grow"></span>
+                    <button type="button" class="btn btn--wa btn--sm" [disabled]="busy()" (click)="notifyAct(a)">💬 {{ a.notified_at ? 'Resend' : 'Send' }}</button>
+                    <button type="button" class="ic" aria-label="Edit" (click)="openAct(a)">✏️</button>
+                    <button type="button" class="ic" aria-label="Delete" (click)="deleteAct(a)">🗑️</button>
+                  }
+                </div>
+              </div>
+            </article>
+          } @empty { <div class="empty" style="grid-column:1/-1"><div class="empty__ic">🗓️</div><h3>No activities</h3><p>Create an event, holiday or notice and send it to guardians on WhatsApp.</p></div> }
+        </div>
+      </article>
+    }
+
+    <!-- ======================= ANNOUNCEMENT ======================= -->
+    @case ('announce') {
+      <section class="grid-2">
+        <article class="card">
+          <h3>Send an announcement</h3>
+          <div class="form">
+            <div class="two">
+              <label>Class
+                <select name="c" [(ngModel)]="annClass" (ngModelChange)="onAnnClass()"><option [ngValue]="null">Whole school</option>@for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }</select></label>
+              <label>Section
+                <select name="s" [(ngModel)]="annSection" [disabled]="!annClass"><option [ngValue]="null">All sections</option>@for (s of sections(); track s.section_id) { <option [ngValue]="s.section_id">{{ s.name }}</option> }</select></label>
+            </div>
+            <label>Message <span class="req">*</span>
+              <textarea rows="6" maxlength="1000" [ngModel]="annText()" (ngModelChange)="annText.set($event)" [class.bad]="annTouched() && annError()" placeholder="e.g. School will remain closed tomorrow due to heavy rain."></textarea>
+              <small class="muted">{{ annText().length }} / 1000</small>
+              @if (annTouched() && annError()) { <small class="err">{{ annError() }}</small> }
+            </label>
+            <button type="button" class="btn btn--wa" [disabled]="busy()" (click)="sendAnn()">💬 Send to guardians</button>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Preview</h3>
+          <div class="bubble">
+            <b>Dear Parent/Guardian,</b><br />
+            {{ annText().trim() || 'Your message appears here…' }}<br />
+            <span class="muted">— {{ store.tenantName() }}</span>
+          </div>
+          <p class="hint">Guardian phone numbers come from each student's profile. Students without a valid number are skipped.</p>
+        </article>
+      </section>
+    }
+
+    <!-- ======================= LOG ======================= -->
+    @case ('log') {
+      @if (log(); as l) {
+        <section class="kpis kpis--sm">
+          <article class="kpi kpi--green"><span class="kpi__ic">✅</span><div><small>Sent</small><b>{{ l.stats['Sent'] || 0 }}</b><em>delivered / opened</em></div></article>
+          <article class="kpi kpi--amber"><span class="kpi__ic">🕒</span><div><small>Ready to send</small><b>{{ l.stats['Pending'] || 0 }}</b><em>waiting for you</em></div></article>
+          <article class="kpi kpi--red"><span class="kpi__ic">⚠️</span><div><small>Failed / skipped</small><b>{{ (l.stats['Failed'] || 0) + (l.stats['Skipped'] || 0) }}</b><em>check phone numbers</em></div></article>
+        </section>
+      }
+      <article class="card">
+        <form class="filters" (ngSubmit)="loadLog(1)">
+          <label>Type
+            <select name="c" [(ngModel)]="lf.category"><option value="">All</option><option value="Fee">Fees</option><option value="Payment">Receipts</option><option value="Attendance">Attendance</option><option value="Assignment">Assignments</option><option value="Activity">Activities</option><option value="General">Announcements</option></select></label>
+          <label>Status
+            <select name="s" [(ngModel)]="lf.status"><option value="">All</option><option value="Pending">Ready to send</option><option value="Sent">Sent</option><option value="Failed">Failed</option><option value="Skipped">Skipped</option></select></label>
+          <label>Search<input type="search" name="q" [(ngModel)]="lf.search" placeholder="Name, phone or text" /></label>
+          <div class="filters__btns"><button type="submit" class="btn btn--primary">Apply</button><button type="button" class="btn" (click)="resetLog()">Reset</button></div>
+        </form>
+        <div class="tablewrap">
+          <table class="tbl">
+            <thead><tr><th>When</th><th>Guardian</th><th>Type</th><th>Message</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              @for (m of log()?.items; track m.outbox_id) {
+                <tr>
+                  <td>{{ m.created_at | date: 'dd MMM, hh:mm a' }}</td>
+                  <td><b>{{ m.recipient_name || '—' }}</b><br /><small class="muted">{{ m.phone ? '+' + m.phone : 'no phone' }}</small></td>
+                  <td><span class="chip">{{ m.category }}</span></td>
+                  <td class="msg"><button type="button" class="linkish" (click)="viewMsg.set(m)">{{ m.body }}</button></td>
+                  <td><span class="st st--{{ m.status.toLowerCase() }}" [title]="m.error ?? ''">{{ m.status === 'Pending' ? 'Ready' : m.status }}</span></td>
+                  <td class="acts">
+                    @if ((m.status === 'Pending' || m.status === 'Failed') && m.phone && canManage) {
+                      <a class="btn btn--wa btn--sm" [href]="wa(m)" target="_blank" rel="noopener" (click)="markSent(m)">Open WhatsApp</a>
+                      @if (m.status === 'Failed' && config()?.automatic) { <button type="button" class="btn btn--sm" (click)="retry(m)">Retry</button> }
+                    }
+                  </td>
+                </tr>
+              } @empty { <tr><td colspan="6" class="muted pad">No messages yet.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        @if (log(); as l) {
+          <div class="pager">
+            <span>{{ l.total }} message(s)</span>
+            <div>
+              <button type="button" class="btn btn--sm" [disabled]="l.page <= 1" (click)="loadLog(l.page - 1)">‹ Prev</button>
+              <span class="pg">Page {{ l.page }} / {{ logPages() }}</span>
+              <button type="button" class="btn btn--sm" [disabled]="l.page >= logPages()" (click)="loadLog(l.page + 1)">Next ›</button>
+            </div>
+          </div>
+        }
+      </article>
+    }
+  }
+
+  <!-- ======================= MODALS ======================= -->
+  @if (actForm(); as f) {
+    <app-modal [title]="f.id ? 'Edit activity' : 'New activity'" size="md" (closed)="actForm.set(null)">
+      <form class="form" (ngSubmit)="saveAct()" id="aform" novalidate>
+        <label>Title <span class="req">*</span><input type="text" name="t" maxlength="200" [(ngModel)]="f.title" [class.bad]="touched() && actErrors(f)['title']" placeholder="Annual Sports Day" />
+          @if (touched() && actErrors(f)['title']) { <small class="err">{{ actErrors(f)['title'] }}</small> }</label>
+        <div class="two">
+          <label>Type<select name="ty" [(ngModel)]="f.type">@for (t of types; track t) { <option [value]="t">{{ icon(t) }} {{ t }}</option> }</select></label>
+          <label>For<select name="cl" [(ngModel)]="f.classId"><option [ngValue]="null">Whole school</option>@for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }</select></label>
+        </div>
+        <div class="three">
+          <label>Start date <span class="req">*</span><input type="date" name="sd" [(ngModel)]="f.start" [class.bad]="touched() && actErrors(f)['start']" />
+            @if (touched() && actErrors(f)['start']) { <small class="err">{{ actErrors(f)['start'] }}</small> }</label>
+          <label>End date<input type="date" name="ed" [(ngModel)]="f.end" [min]="f.start" [class.bad]="touched() && actErrors(f)['end']" />
+            @if (touched() && actErrors(f)['end']) { <small class="err">{{ actErrors(f)['end'] }}</small> }</label>
+          <label>Time<input type="time" name="tm" [(ngModel)]="f.time" /></label>
+        </div>
+        <label>Venue<input type="text" name="v" maxlength="200" [(ngModel)]="f.venue" placeholder="School ground" /></label>
+        <label>Details<textarea name="d" rows="4" maxlength="1500" [(ngModel)]="f.description" [class.bad]="touched() && actErrors(f)['description']" placeholder="What should guardians know?"></textarea>
+          @if (touched() && actErrors(f)['description']) { <small class="err">{{ actErrors(f)['description'] }}</small> }</label>
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="actForm.set(null)">Cancel</button>
+        <button type="submit" form="aform" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save activity' }}</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (viewMsg(); as m) {
+    <app-modal title="WhatsApp message" [subtitle]="(m.recipient_name || 'Guardian') + (m.phone ? ' · +' + m.phone : '')" size="sm" (closed)="viewMsg.set(null)">
+      <div class="bubble">{{ m.body }}</div>
+      @if (m.error) { <p class="err" style="margin-top:.6rem">{{ m.error }}</p> }
+      <div footer><button type="button" class="btn" (click)="viewMsg.set(null)">Close</button></div>
+    </app-modal>
+  }
+
+  @if (result(); as r) { <app-send-result [title]="r.title" [summary]="r.summary" (closed)="result.set(null)" /> }
+</div>

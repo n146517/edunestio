@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { LeaveService } from '../../core/services/leave.service';
+import { LeaveService } from './data/leave.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { LeaveRequest } from '../../core/models/api.models';
+import { ConfirmService } from '../../shared/ui/confirm.service';
 
 type LoadState = 'loading' | 'success' | 'error';
 
@@ -16,6 +17,7 @@ type LoadState = 'loading' | 'success' | 'error';
 })
 export class LeaveAdminComponent {
   private readonly api = inject(LeaveService);
+  private readonly dialog = inject(ConfirmService);
   private readonly notify = inject(NotificationService);
 
   protected readonly state = signal<LoadState>('loading');
@@ -36,13 +38,15 @@ export class LeaveAdminComponent {
     });
   }
 
-  protected decide(l: LeaveRequest, decision: 'Approved' | 'Rejected'): void {
+  protected async decide(l: LeaveRequest, decision: 'Approved' | 'Rejected'): Promise<void> {
     if (this.busyId()) return;
     let note: string | null = null;
     if (decision === 'Rejected') {
-      note = prompt('Reason for rejection (optional):');
-      if (note === null) return; // cancelled the prompt
-    } else if (!confirm(`Approve leave for ${l.first_name} ${l.last_name}? This will mark those days as Leave in attendance.`)) {
+      const r = await this.dialog.ask({ title: 'Reject leave?', message: `Leave request of ${l.first_name} ${l.last_name} will be rejected.`,
+        danger: true, confirmText: 'Reject', reasonLabel: 'Reason for rejection (optional)' });
+      if (!r.ok) return;
+      note = r.reason;
+    } else if (!(await this.dialog.yes('Approve leave?', `${l.first_name} ${l.last_name} will be marked on Leave in attendance for those days.`, { tone: 'success', confirmText: 'Approve' }))) {
       return;
     }
     this.busyId.set(l.leave_id);

@@ -4,7 +4,8 @@
   <p class="error pad">Report card not available.</p>
 } @else if (card(); as c) {
   <div class="toolbar no-print">
-    <button class="btn btn--primary" (click)="print()">Print / Save as PDF</button>
+    <button class="btn btn--primary" (click)="download()">⬇ Download PDF</button>
+    <button class="btn" (click)="print()">Print</button>
   </div>
 
   <div class="card">

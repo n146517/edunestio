@@ -519,6 +519,13 @@ export interface TenantSettings {
   locale: string;
   time_zone: string;
   currency_code: string;
+  school_address?: string | null;
+  school_phone?: string | null;
+  school_email?: string | null;
+  document_footer?: string | null;
+  receipt_format?: string;
+  payslip_format?: string;
+  reportcard_format?: string;
 }
 export interface AttendanceTodaySummary {
   attend_date: string;
@@ -552,7 +559,7 @@ export interface FeeLedger {
   balance: number;
 }
 export interface FeeAssignRequest { StudentId: number; FeeHeadId: number; Amount: number; Discount: number; DueDate?: string | null; Note?: string | null; }
-export interface PaymentRequest { StudentId: number; Amount: number; Mode: string; Reference?: string | null; }
+export interface PaymentRequest { StudentId: number; Amount: number; Mode: string; Reference?: string | null; Allocations?: { FeeAssignmentId: number; Amount: number }[]; }
 export interface Defaulter { student_id: number; admission_number: string; first_name: string; last_name: string; class_name: string | null; balance: number; }
 export interface CollectionReport { from: string; to: string; total_collected: number; payment_count: number; by_mode: Record<string, number>; }
 

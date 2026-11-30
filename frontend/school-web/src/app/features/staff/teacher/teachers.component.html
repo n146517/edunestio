@@ -1,0 +1,285 @@
+<div class="ux">
+  <header class="fx-head">
+    <div>
+      <h1>Staff</h1>
+      <p>Teachers and every other post of your school: profile, position, login and status. Positions are managed in Staff HR.</p>
+    </div>
+    @if (canManage) { <button type="button" class="btn btn--primary" (click)="openNew()">＋ Add staff</button> }
+  </header>
+
+  @if (page(); as p) {
+    <section class="kpis">
+      <article class="kpi kpi--green"><span class="kpi__ic">🧑‍🤝‍🧑</span><div><small>Total staff</small><b>{{ p.summary.total }}</b><em>{{ p.summary.active }} active</em></div></article>
+      <article class="kpi kpi--blue"><span class="kpi__ic">🏫</span><div><small>Teaching / other</small><b>{{ p.summary.teaching }} / {{ p.summary.non_teaching }}</b><em>{{ p.summary.class_teachers }} class teachers</em></div></article>
+      <article class="kpi kpi--amber"><span class="kpi__ic">🌴</span><div><small>On leave</small><b>{{ p.summary.on_leave }}</b><em>currently away</em></div></article>
+      <article class="kpi kpi--slate"><span class="kpi__ic">🚫</span><div><small>Inactive / resigned</small><b>{{ p.summary.inactive }}</b><em>no login access</em></div></article>
+    </section>
+  }
+
+  <article class="card">
+    <form class="filters" (ngSubmit)="load(1)">
+      <label>Search<input type="search" name="q" [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Name, code, phone or email" /></label>
+      <label>Position
+        <select name="ps" [(ngModel)]="posFilter" (ngModelChange)="load(1)"><option [ngValue]="null">All positions</option>@for (p of positions(); track p.position_id) { <option [ngValue]="p.position_id">{{ p.name }} ({{ p.staff_count }})</option> }</select>
+      </label>
+      <label>Status
+        <select name="st" [(ngModel)]="statusFilter" (ngModelChange)="load(1)"><option value="">All</option>@for (s of statuses; track s) { <option [value]="s">{{ statusLabel(s) }}</option> }</select>
+      </label>
+      <label>Subject
+        <select name="sub" [(ngModel)]="subjectFilter" (ngModelChange)="load(1)"><option [ngValue]="null">All subjects</option>@for (s of subjects(); track s.subject_id) { <option [ngValue]="s.subject_id">{{ s.name }}</option> }</select>
+      </label>
+      <div class="filters__btns"><button type="button" class="btn" (click)="resetFilters()">Reset</button></div>
+    </form>
+
+    <div class="tablewrap">
+      <table class="tbl">
+        <thead><tr><th>Staff</th><th>Position</th><th>Subjects</th><th>Contact</th><th>Class teacher of</th><th>Login</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (t of page()?.items; track t.teacher_id) {
+            <tr>
+              <td>
+                <div class="row-gap" style="flex-wrap:nowrap">
+                  <span class="av">{{ initials(t) }}</span>
+                  <div><b>{{ fullName(t) }}</b><br /><small class="muted">{{ t.employee_code }}</small></div>
+                </div>
+              </td>
+              <td><span class="chip" [class.chip--ok]="t.is_teaching" [class.chip--info]="!t.is_teaching">{{ t.position_name || 'No position' }}</span></td>
+              <td>{{ t.is_teaching ? (t.subjects || '—') : '—' }}</td>
+              <td>{{ t.phone || '—' }}<br /><small class="muted">{{ t.email || '' }}</small></td>
+              <td>@if (t.class_teacher_class) { <span class="chip chip--info">{{ t.class_teacher_class }}{{ t.class_teacher_section ? '-' + t.class_teacher_section : '' }}</span> } @else { — }</td>
+              <td>@if (t.has_login) { <span class="chip chip--ok" [title]="t.username ?? ''">{{ t.username }}</span> } @else { <span class="chip">No login</span> }</td>
+              <td><span class="st st--{{ t.status.toLowerCase() }}">{{ statusLabel(t.status) }}</span></td>
+              <td class="acts">
+                <button type="button" class="ic" title="View profile" aria-label="View profile" (click)="view(t.teacher_id)">👁️</button>
+                @if (canManage) {
+                  <button type="button" class="ic" title="Edit" aria-label="Edit teacher" (click)="openEdit(t.teacher_id)">✏️</button>
+                  <button type="button" class="ic" title="Change status" aria-label="Change status" (click)="openStatus(t)">🔄</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="muted pad">{{ loading() ? 'Loading…' : 'No staff found.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (page(); as p) {
+      <div class="pager">
+        <span>{{ p.total }} staff</span>
+        <div>
+          <button type="button" class="btn btn--sm" [disabled]="pageNo() <= 1" (click)="load(pageNo() - 1)">‹ Prev</button>
+          <span class="pg">Page {{ pageNo() }} / {{ pageCount() }}</span>
+          <button type="button" class="btn btn--sm" [disabled]="pageNo() >= pageCount()" (click)="load(pageNo() + 1)">Next ›</button>
+        </div>
+      </div>
+    }
+  </article>
+
+  <!-- ===================== Add / edit ===================== -->
+  @if (form(); as f) {
+    <app-modal [title]="f.id ? 'Edit staff member' : 'Add staff member'" size="lg" (closed)="form.set(null)">
+      <form class="form" (ngSubmit)="save()" id="tform" novalidate autocomplete="off">
+        <div class="sect">Position</div>
+        <label>Position <span class="req">*</span>
+          <select name="pos" [(ngModel)]="f.positionId" (ngModelChange)="onPosition(f)" [class.bad]="touched() && errors(f)['position']">
+            <option [ngValue]="null">Select a position…</option>
+            @for (p of activePositions(f); track p.position_id) { <option [ngValue]="p.position_id">{{ p.name }}{{ p.is_active ? '' : ' (inactive)' }}</option> }
+          </select>
+          @if (touched() && errors(f)['position']) { <small class="err">{{ errors(f)['position'] }}</small> }
+          @if (!positions().length) { <small class="err">No positions yet. Create them in Staff HR &gt; Positions first.</small> }</label>
+        @if (pos(f); as p) {
+          <p class="due-note">{{ p.work_days_per_week === 6 ? 'Mon–Sat' : 'Mon–Fri' }}{{ p.shift_start ? ' · shift ' + p.shift_start.slice(0, 5) : '' }} · paid leave: casual {{ p.casual_leave ?? '∞' }}, sick {{ p.sick_leave ?? '∞' }}, earned {{ p.earned_leave ?? '∞' }}
+            · {{ p.self_attendance ? 'marks own attendance' : 'attendance marked by admin' }}</p>
+        }
+
+        <div class="sect">Personal</div>
+        <div class="three">
+          <label>First name <span class="req">*</span><input type="text" name="fn" maxlength="100" [(ngModel)]="f.firstName" [class.bad]="touched() && errors(f)['firstName']" />
+            @if (touched() && errors(f)['firstName']) { <small class="err">{{ errors(f)['firstName'] }}</small> }</label>
+          <label>Last name<input type="text" name="ln" maxlength="100" [(ngModel)]="f.lastName" [class.bad]="touched() && errors(f)['lastName']" />
+            @if (touched() && errors(f)['lastName']) { <small class="err">{{ errors(f)['lastName'] }}</small> }</label>
+          <label>Gender<select name="g" [(ngModel)]="f.gender"><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option></select></label>
+        </div>
+        <div class="two">
+          <label>Date of birth<input type="date" name="dob" [(ngModel)]="f.dob" [max]="today" [class.bad]="touched() && errors(f)['dob']" />
+            @if (touched() && errors(f)['dob']) { <small class="err">{{ errors(f)['dob'] }}</small> }</label>
+          <label>Address<input type="text" name="ad" maxlength="500" [(ngModel)]="f.address" /></label>
+        </div>
+
+        <div class="sect">Contact</div>
+        <div class="three">
+          <label>Phone <span class="req">*</span><input type="tel" name="ph" maxlength="40" [(ngModel)]="f.phone" placeholder="98765 43210" [class.bad]="touched() && errors(f)['phone']" />
+            @if (touched() && errors(f)['phone']) { <small class="err">{{ errors(f)['phone'] }}</small> }</label>
+          <label>Email<input type="email" name="em" maxlength="256" [(ngModel)]="f.email" [class.bad]="touched() && errors(f)['email']" />
+            @if (touched() && errors(f)['email']) { <small class="err">{{ errors(f)['email'] }}</small> }</label>
+          <label>Emergency contact<input type="tel" name="eg" maxlength="100" [(ngModel)]="f.emergency" [class.bad]="touched() && errors(f)['emergency']" />
+            @if (touched() && errors(f)['emergency']) { <small class="err">{{ errors(f)['emergency'] }}</small> }</label>
+        </div>
+
+        <div class="sect">Professional</div>
+        <div class="three">
+          <label>Designation<input type="text" name="ds" maxlength="100" [(ngModel)]="f.designation" /></label>
+          <label>Qualification<input type="text" name="ql" maxlength="200" [(ngModel)]="f.qualification" placeholder="B.Ed, M.Sc" /></label>
+          <label>Specialization<input type="text" name="sp" maxlength="200" [(ngModel)]="f.specialization" /></label>
+        </div>
+        <div class="three">
+          <label>Experience (years)<input type="number" name="ex" min="0" max="60" step="0.5" [(ngModel)]="f.experience" [class.bad]="touched() && errors(f)['experience']" />
+            @if (touched() && errors(f)['experience']) { <small class="err">{{ errors(f)['experience'] }}</small> }</label>
+          <label>Joining date<input type="date" name="jd" [(ngModel)]="f.joining" /></label>
+          <span></span>
+        </div>
+
+        @if (teaching(f)) {
+        <div class="sect">Class teacher (optional)</div>
+        <div class="two">
+          <label>Class
+            <select name="ctc" [(ngModel)]="f.ctClassId" (ngModelChange)="onCtClass(f)"><option [ngValue]="null">Not a class teacher</option>@for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }</select></label>
+          <label>Section
+            <select name="cts" [(ngModel)]="f.ctSectionId" [disabled]="!f.ctClassId"><option [ngValue]="null">All sections</option>@for (s of sections(); track s.section_id) { <option [ngValue]="s.section_id">{{ s.name }}</option> }</select></label>
+        </div>
+
+        <div class="sect">Subjects</div>
+        <fieldset>
+          <legend>Select the subjects this teacher handles</legend>
+          @for (s of f.subjects; track s.id) {
+            <div class="subrow">
+              <label class="check"><input type="checkbox" [name]="'sb' + s.id" [(ngModel)]="s.checked" /> {{ s.name }}</label>
+              <select [name]="'sbc' + s.id" [(ngModel)]="s.classId" [disabled]="!s.checked" [attr.aria-label]="s.name + ' class'"><option [ngValue]="null">All classes</option>@for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }</select>
+            </div>
+          } @empty { <p class="muted">No subjects yet. Add subjects in Academic Setup.</p> }
+        </fieldset>
+        }
+
+        @if (!f.id && pos(f)?.basic) {
+          <label class="check"><input type="checkbox" name="ds" [(ngModel)]="f.applySalary" /> Give the position's default salary (net {{ pos(f)!.net }} per month)</label>
+        }
+        <div class="sect">Login</div>
+        @if (f.hasLogin) {
+          <p class="alert alert--ok">This teacher already has a login. Use “Reset password” from their profile to change it.</p>
+        } @else {
+          <label class="check"><input type="checkbox" name="cl" [(ngModel)]="f.createLogin" /> Create a login so this person can sign in{{ pos(f) ? ' (access: ' + (pos(f)!.is_teaching ? 'teacher' : pos(f)!.role_name) + ')' : '' }}</label>
+          @if (f.createLogin) {
+            <div class="three">
+              <label>Username <span class="req">*</span><input type="text" name="un" maxlength="50" autocomplete="off" [(ngModel)]="f.username" [class.bad]="touched() && errors(f)['username']" />
+                @if (touched() && errors(f)['username']) { <small class="err">{{ errors(f)['username'] }}</small> }</label>
+              <label>Password <span class="req">*</span><input type="password" name="pw" autocomplete="new-password" [(ngModel)]="f.password" [class.bad]="touched() && errors(f)['password']" />
+                @if (touched() && errors(f)['password']) { <small class="err">{{ errors(f)['password'] }}</small> }</label>
+              <label>Confirm password <span class="req">*</span><input type="password" name="pw2" autocomplete="new-password" [(ngModel)]="f.confirm" [class.bad]="touched() && errors(f)['confirm']" />
+                @if (touched() && errors(f)['confirm']) { <small class="err">{{ errors(f)['confirm'] }}</small> }</label>
+            </div>
+          }
+        }
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="form.set(null)">Cancel</button>
+        <button type="submit" form="tform" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : (f.id ? 'Save changes' : 'Add staff') }}</button>
+      </div>
+    </app-modal>
+  }
+
+  <!-- ===================== Profile ===================== -->
+  @if (detail(); as t) {
+    <app-modal [title]="fullName(t)" [subtitle]="t.employee_code + ' · ' + (t.position?.name || t.designation || 'Staff')" size="xl" (closed)="detail.set(null)">
+      @if (t.position?.is_teaching ?? true) {
+      <section class="kpis kpis--sm">
+        <article class="kpi kpi--blue"><span class="kpi__ic">🗓️</span><div><small>Weekly periods</small><b>{{ t.weekly_periods }}</b><em>on the timetable</em></div></article>
+        <article class="kpi kpi--violet"><span class="kpi__ic">📒</span><div><small>Assignments set</small><b>{{ t.assignment_count }}</b><em>total</em></div></article>
+        <article class="kpi kpi--green"><span class="kpi__ic">🏫</span><div><small>Class teacher</small><b>{{ t.class_teacher_class ? t.class_teacher_class + (t.class_teacher_section ? '-' + t.class_teacher_section : '') : '—' }}</b><em>{{ t.class_strength !== null ? t.class_strength + ' students' : 'not assigned' }}</em></div></article>
+      </section>
+      }
+      @if (t.position; as pp) {
+        <div class="card" style="margin-top:1rem">
+          <h3>Position policy · {{ pp.name }}</h3>
+          <p class="muted">{{ pp.work_days_per_week === 6 ? 'Mon–Sat' : 'Mon–Fri' }}{{ pp.shift_start ? ' · shift ' + pp.shift_start.slice(0, 5) + ' (+' + pp.grace_minutes + ' min)' : '' }} · {{ pp.self_attendance ? 'marks own attendance' : 'attendance by admin' }}</p>
+          <div class="row-gap">
+            @for (k of ['Casual','Sick','Earned']; track k) {
+              <span class="chip chip--info">{{ k }}: {{ pp.leave_balance[k].used }} used · {{ pp.leave_balance[k].remaining === null ? 'unlimited' : pp.leave_balance[k].remaining + ' left' }}</span>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="grid-2" style="margin-top:1rem">
+        <div class="card">
+          <h3>Details</h3>
+          <dl class="dl">
+            <dt>Status</dt><dd><span class="st st--{{ t.status.toLowerCase() }}">{{ statusLabel(t.status) }}</span>{{ t.status_reason ? ' · ' + t.status_reason : '' }}</dd>
+            <dt>Phone</dt><dd>{{ t.phone || '—' }}</dd>
+            <dt>Email</dt><dd>{{ t.email || '—' }}</dd>
+            <dt>Gender</dt><dd>{{ t.gender || '—' }}</dd>
+            <dt>Date of birth</dt><dd>{{ t.date_of_birth ? (t.date_of_birth | date: 'dd MMM yyyy') : '—' }}</dd>
+            <dt>Qualification</dt><dd>{{ t.qualification || '—' }}</dd>
+            <dt>Specialization</dt><dd>{{ t.specialization || '—' }}</dd>
+            <dt>Experience</dt><dd>{{ t.experience_years !== null ? t.experience_years + ' years' : '—' }}</dd>
+            <dt>Joined</dt><dd>{{ t.joining_date ? (t.joining_date | date: 'dd MMM yyyy') : '—' }}</dd>
+            <dt>Emergency</dt><dd>{{ t.emergency_contact || '—' }}</dd>
+            <dt>Address</dt><dd>{{ t.address || '—' }}</dd>
+            <dt>Position</dt><dd>{{ t.position?.name || '—' }}</dd>
+            <dt>Login</dt><dd>@if (t.has_login) { <b>{{ t.username }}</b> · {{ t.is_login_active ? 'enabled' : 'disabled' }}{{ t.last_login_at ? ' · last seen ' + (t.last_login_at | date: 'dd MMM, hh:mm a') : '' }} } @else { No login }</dd>
+          </dl>
+        </div>
+        @if (t.position?.is_teaching ?? true) {
+        <div>
+          <div class="card">
+            <h3>Subjects</h3>
+            @for (s of t.subjects; track $index) { <span class="chip chip--info" style="margin:0 .3rem .3rem 0">{{ s.subject_name }}{{ s.class_name ? ' · ' + s.class_name : '' }}</span> } @empty { <p class="muted">No subjects assigned.</p> }
+          </div>
+          <div class="card">
+            <h3>Weekly timetable</h3>
+            @if (t.timetable.length) {
+              <ul class="timeline">
+                @for (d of activeDays(t); track d) {
+                  <li><span class="when">{{ days[d] }}</span>
+                    <div>@for (x of timetableCell(t, d); track $index) { <div><b>P{{ x.period_no }}</b> {{ x.subject_name || '—' }} · {{ x.class_name }}{{ x.section_name ? '-' + x.section_name : '' }}{{ x.room ? ' · ' + x.room : '' }}</div> }</div></li>
+                }
+              </ul>
+            } @else { <p class="muted">No periods scheduled.</p> }
+          </div>
+        </div>
+        }
+      </div>
+      <div footer>
+        @if (canManage) {
+          <button type="button" class="btn btn--danger-ghost" (click)="remove(t)">🗑 Delete</button>
+          @if (t.has_login) { <button type="button" class="btn" (click)="openPw(t)">🔑 Reset password</button> }
+          <button type="button" class="btn" (click)="openStatus(t)">🔄 Change status</button>
+          <button type="button" class="btn btn--primary" (click)="openEdit(t.teacher_id)">✏️ Edit</button>
+        }
+        <button type="button" class="btn" (click)="detail.set(null)">Close</button>
+      </div>
+    </app-modal>
+  }
+
+  <!-- ===================== Status ===================== -->
+  @if (statusForm(); as f) {
+    <app-modal title="Change status" [subtitle]="f.name" size="sm" (closed)="statusForm.set(null)">
+      <form class="form" (ngSubmit)="saveStatus()" id="sform" novalidate>
+        <label>Status<select name="s" [(ngModel)]="f.status">@for (s of statuses; track s) { <option [value]="s">{{ statusLabel(s) }}</option> }</select></label>
+        <label>Reason @if (f.status === 'Inactive' || f.status === 'Resigned') { <span class="req">*</span> }
+          <textarea name="r" rows="3" maxlength="300" [(ngModel)]="f.reason" [class.bad]="touched() && statusError(f)"></textarea>
+          @if (touched() && statusError(f)) { <small class="err">{{ statusError(f) }}</small> }</label>
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="statusForm.set(null)">Cancel</button>
+        <button type="submit" form="sform" class="btn btn--primary" [disabled]="busy()">Update</button>
+      </div>
+    </app-modal>
+  }
+
+  <!-- ===================== Password ===================== -->
+  @if (pwForm(); as f) {
+    <app-modal title="Reset password" [subtitle]="f.name" size="sm" (closed)="pwForm.set(null)">
+      <form class="form" (ngSubmit)="savePw()" id="pform" novalidate autocomplete="off">
+        <label>New password <span class="req">*</span><input type="password" name="p1" autocomplete="new-password" [(ngModel)]="f.password" [class.bad]="touched() && pwErrors(f).password" />
+          @if (touched() && pwErrors(f).password) { <small class="err">{{ pwErrors(f).password }}</small> }</label>
+        <label>Confirm password <span class="req">*</span><input type="password" name="p2" autocomplete="new-password" [(ngModel)]="f.confirm" [class.bad]="touched() && pwErrors(f).confirm" />
+          @if (touched() && pwErrors(f).confirm) { <small class="err">{{ pwErrors(f).confirm }}</small> }</label>
+        <p class="hint">The teacher is signed out of every device and must use the new password.</p>
+      </form>
+      <div footer>
+        <button type="button" class="btn" (click)="pwForm.set(null)">Cancel</button>
+        <button type="submit" form="pform" class="btn btn--primary" [disabled]="busy()">Reset password</button>
+      </div>
+    </app-modal>
+  }
+</div>

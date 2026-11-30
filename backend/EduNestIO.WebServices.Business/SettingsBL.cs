@@ -1,4 +1,4 @@
-using EduNestIO.Common.DTOs;
+﻿using EduNestIO.Common.DTOs;
 using EduNestIO.WebServices.DataAccess;
 using static EduNestIO.WebServices.Business.DBManagerDA;
 
@@ -19,7 +19,16 @@ public class SettingsBL
     public DbResult Save(int tenantId, SettingsVO vo)
     {
         SettingsDA? da = null;
-        try { da = Da(); return da.Set(tenantId, new { attendance_mode = vo.AttendanceMode }); }
+        try
+        {
+            da = Da();
+            var p = new Newtonsoft.Json.Linq.JObject();
+            void Put(string key, string? v) { if (v is not null) p[key] = v; }
+            Put("attendance_mode", vo.AttendanceMode); Put("school_address", vo.SchoolAddress); Put("school_phone", vo.SchoolPhone);
+            Put("school_email", vo.SchoolEmail); Put("document_footer", vo.DocumentFooter); Put("receipt_format", vo.ReceiptFormat);
+            Put("payslip_format", vo.PayslipFormat); Put("reportcard_format", vo.ReportcardFormat);
+            return da.Set(tenantId, p);
+        }
         finally { ReleaseDBObject(da); }
     }
 }

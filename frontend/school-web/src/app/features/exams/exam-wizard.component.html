@@ -16,7 +16,8 @@
       <h2>Create Examination</h2>
       <div class="formgrid">
         <label class="req">Exam Name
-          <input type="text" [(ngModel)]="details.Name" placeholder="Half Yearly Examination" />
+          <input type="text" [(ngModel)]="details.Name" maxlength="150" placeholder="Half Yearly Examination" [class.bad]="dTouched() && dErrs()['name']" />
+          @if (dTouched() && dErrs()['name']) { <small class="err">{{ dErrs()['name'] }}</small> }
         </label>
         <label>Academic Year
           <select [(ngModel)]="details.AcademicYearId">
@@ -34,7 +35,8 @@
           <input type="date" [(ngModel)]="details.StartDate" />
         </label>
         <label>End Date
-          <input type="date" [(ngModel)]="details.EndDate" />
+          <input type="date" [(ngModel)]="details.EndDate" [class.bad]="dTouched() && dErrs()['end']" />
+          @if (dTouched() && dErrs()['end']) { <small class="err">{{ dErrs()['end'] }}</small> }
         </label>
         <label class="wide">Description
           <textarea rows="2" [(ngModel)]="details.Description" placeholder="Half yearly examination for Grade 1 to 5."></textarea>
@@ -42,6 +44,7 @@
       </div>
 
       <h3>Select Classes <span class="req">*</span></h3>
+      @if (dTouched() && dErrs()['classes']) { <p class="err">{{ dErrs()['classes'] }}</p> }
       <div class="classpick">
         @for (c of classes(); track c.class_id) {
           <label class="chk" [class.chk--on]="isClassSelected(c.class_id)">

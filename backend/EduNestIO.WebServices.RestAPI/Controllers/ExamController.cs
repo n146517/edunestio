@@ -150,6 +150,26 @@ public sealed class ExamController : BaseApiController
     public ActionResult ReportCard(long examId, long studentId)
         => Map(_bl.ReportCard(CurrentUser.TenantId, examId, studentId, requirePublished: false));
 
+    /// <summary>Report card as PDF. Students/guardians can only open their own, and only once published.</summary>
+    [HttpGet("{examId:long}/report-card/{studentId:long}/pdf")]
+    [RequirePermission(Permissions.ExamView, Permissions.ExamReportcard)]
+    public ActionResult ReportCardPdf(long examId, long studentId)
+    {
+        var self = CurrentUser.StudentId;
+        var pdf = new DocumentBL().ReportCardPdf(CurrentUser.TenantId, examId, studentId, requirePublished: self is not null, onlyStudentId: self);
+        return pdf is null ? StatusCode(StatusCodes.Status404NotFound, ApiResponse.Fail(ResultCodes.NOT_FOUND, "Report card not found", Cid)) : File(pdf.Bytes, "application/pdf", pdf.FileName);
+    }
+
+    /// <summary>Send published report cards to guardians on WhatsApp (PDF, or a download link when WhatsApp is manual).</summary>
+    [HttpPost("{examId:long}/classes/{classId:long}/send-report-cards")]
+    [RequirePermission(Permissions.ExamReportcard)]
+    public ActionResult SendReportCards(long examId, long classId, [FromBody] SendReportCardsVO vo)
+    {
+        if (CurrentUser.StudentId is not null) return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ResultCodes.FORBIDDEN, "Not allowed.", Cid));
+        var (r, summary) = new NotificationBL().SendReportCards(CurrentUser.TenantId, CurrentUser.UserId, examId, classId, vo);
+        return summary is null ? Map(r) : Ok(ApiResponse.Ok(summary, Cid));
+    }
+
     /// <summary>Class/section roster with result summary + published flag (report-cards screen).</summary>
     [HttpGet("{examId:long}/classes/{classId:long}/report-cards")]
     [RequirePermission(Permissions.ExamView, Permissions.ExamReportcard)]

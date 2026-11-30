@@ -3,8 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthStore } from '../core/auth/auth.store';
 import { AuthService } from '../core/auth/auth.service';
-import { AcademicYearStore } from '../core/state/academic-year.store';
+import { AcademicYearStore } from '../features/academic/data/academic-year.store';
 import { Router } from '@angular/router';
+import { InboxBellComponent } from './inbox-bell.component';
 
 interface NavItem {
   label: string;
@@ -21,7 +22,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, InboxBellComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss'
 })
@@ -72,6 +73,7 @@ export class ShellComponent {
    */
   private readonly allNav: NavItem[] = [
     { label: 'Dashboard', route: ['/dashboard'], icon: '🏠' },
+    { label: 'Holidays', route: ['/holidays'], icon: '🎉' },
 
     {
       label: 'Student Management', route: ['/students'], icon: '👨‍🎓',
@@ -86,7 +88,7 @@ export class ShellComponent {
     {
       label: 'Academic Management', route: ['/academic-setup'], icon: '📚',
       children: [
-        { label: 'Academic Setup', route: ['/academic-setup'], perm: 'academic.view' },
+        { label: 'Academic Setup', route: ['/academic-setup'], perm: 'academic.manage' },
         { label: 'Timetable', route: ['/timetable'], perm: 'timetable.manage' },
         { label: 'Assignments', route: ['/assignments'], perm: 'assignment.manage' },
         { label: 'Library', route: ['/placeholder', 'library'], planned: true }
@@ -112,11 +114,12 @@ export class ShellComponent {
     },
 
     {
-      label: 'Administration', route: ['/placeholder', 'staff-hr'], icon: '🧑‍💼',
+      label: 'Administration', route: ['/teachers'], icon: '🧑‍💼',
       children: [
-        { label: 'Staff & HR', route: ['/placeholder', 'staff-hr'], planned: true },
-        { label: 'Transport', route: ['/placeholder', 'transport'], planned: true },
-        { label: 'Communication', route: ['/placeholder', 'communication'], planned: true }
+        { label: 'Staff', route: ['/teachers'], perm: 'teacher.view' },
+        { label: 'Communication', route: ['/communication'], perm: 'communication.view' },
+        { label: 'Staff HR', route: ['/staff-hr'], perm: ['teacher.manage', 'payroll.view'] },
+        { label: 'Transport', route: ['/transport'], perm: 'transport.view' }
       ]
     },
 
@@ -124,12 +127,23 @@ export class ShellComponent {
       label: 'Settings', route: ['/settings'], icon: '⚙️', perm: 'settings.view',
       children: [
         { label: 'General Settings', route: ['/settings'], perm: 'settings.view' },
-        { label: 'Academic Year', route: ['/academic-setup'], perm: 'academic.view' },
-        { label: 'Classes & Sections', route: ['/academic-setup'], perm: 'academic.view' }
+        { label: 'Academic Year', route: ['/academic-setup'], perm: 'academic.manage' },
+        { label: 'Classes & Sections', route: ['/academic-setup'], perm: 'academic.manage' }
       ]
     }
   ];
 
+  /** Self-service group for every staff member (teacher, accountant, guard, ...). Shown to anyone with a staff profile. */
+  private readonly myWork: NavItem = {
+    label: 'My Work', route: ['/my-staff-attendance'], icon: '🧑‍🏫',
+    children: [
+      { label: 'My Profile', route: ['/my-profile'] },
+      { label: 'My Timetable', route: ['/my-timetable-teacher'] },
+      { label: 'My Attendance', route: ['/my-staff-attendance'] },
+      { label: 'My Leave', route: ['/my-teacher-leaves'] },
+      { label: 'My Salary', route: ['/my-salary'] }
+    ]
+  };
   /** True when the user has access to a nav item (no perm declared = visible). */
   private canSee(item: NavItem): boolean {
     if (!item.perm) return true;
@@ -150,19 +164,26 @@ export class ShellComponent {
       // Self-service: a flat, minimal menu.
       return [
         { label: 'My Profile', route: ['/students', String(sid)], icon: '👤' },
+        { label: 'Holidays', route: ['/holidays'], icon: '🎉' },
         { label: 'My Timetable', route: ['/my-timetable'], icon: '🗓' },
         { label: 'My Assignments', route: ['/my-assignments'], icon: '📒' },
         { label: 'My Attendance', route: ['/my-attendance'], icon: '✅' },
+        { label: 'My Fees', route: ['/my-fees'], icon: '💳' },
         { label: 'Apply Leave', route: ['/leave/apply'], icon: '📝' },
         { label: 'My Leaves', route: ['/leave/mine'], icon: '📋' }
       ];
     }
-    return this.allNav
+    const staff = this.store.hasPermission('teacher.self');
+    // Posts without management access should not see "coming soon" placeholders.
+    const hidePlanned = staff && !this.store.hasPermission('teacher.manage');
+    const base = this.allNav
       .map((item) => item.children
-        ? { ...item, children: item.children.filter((c) => this.canSee(c)) }
+        ? { ...item, children: item.children.filter((c) => this.canSee(c) && !(hidePlanned && c.planned)) }
         : item)
       // Keep a group only if it has at least one visible child; keep plain items the user can see.
       .filter((item) => item.children ? item.children.length > 0 : this.canSee(item));
+    // Staff keep their post-based menu (from permissions) and get a My Work group; Settings stays admin-only via its permission.
+    return staff ? [...base, this.myWork] : base;
   }
 
   protected toggleMenu(): void {

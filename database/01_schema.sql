@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS core.tenant (
     trial_ends_at    timestamptz  NULL,
     locale           varchar(20)  NOT NULL DEFAULT 'en-US',
     time_zone        varchar(60)  NOT NULL DEFAULT 'UTC',
-    currency_code    varchar(3)   NOT NULL DEFAULT 'USD',
+    currency_code    varchar(3)   NOT NULL DEFAULT 'INR',
     created_at       timestamptz  NOT NULL DEFAULT now(),
     updated_at       timestamptz  NULL,
     CONSTRAINT uq_tenant_code UNIQUE (code),

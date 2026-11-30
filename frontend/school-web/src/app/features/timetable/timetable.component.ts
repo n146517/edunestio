@@ -2,12 +2,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { TimetableService } from '../../core/services/timetable.service';
-import { AcademicService } from '../../core/services/academic.service';
+import { TimetableService } from './data/timetable.service';
+import { AcademicService } from '../academic/data/academic.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import {
   PeriodKind, PeriodScheduleItem, SchoolClass, Section, Subject, Teacher, TeacherSchedule, TimetableSlot
 } from '../../core/models/api.models';
+import { ConfirmService } from '../../shared/ui/confirm.service';
 
 /** A result popup (success / error / info) shown after add, update, clear or a clash. */
 interface ResultDialog {
@@ -31,6 +32,7 @@ const DEFAULT_PERIODS = 8;
 })
 export class TimetableComponent {
   private readonly api = inject(TimetableService);
+  private readonly dialog = inject(ConfirmService);
   private readonly academic = inject(AcademicService);
   protected readonly store = inject(AuthStore);
 
@@ -244,9 +246,9 @@ export class TimetableComponent {
     });
   }
 
-  protected deleteSlot(): void {
+  protected async deleteSlot(): Promise<void> {
     if (!this.editSlotId || this.busy()) return;
-    if (!confirm('Clear this period?')) return;
+    if (!(await this.dialog.yes('Clear this period?', 'The subject and teacher for this period will be removed.', { danger: true, confirmText: 'Clear' }))) return;
     this.busy.set(true);
     const tid = this.formTeacherId();
     this.api.delete(this.editSlotId).subscribe({

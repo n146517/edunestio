@@ -1,7 +1,6 @@
 <section class="page">
   <h1>School Settings</h1>
   <p class="muted">Configure how this school works. Changes apply to everyone in your school.</p>
-
   @if (state() === 'loading') {
     <p class="muted">Loading…</p>
   } @else if (state() === 'error') {
@@ -10,7 +9,6 @@
     <div class="card">
       <h2>Attendance Mode</h2>
       <p class="muted">Choose how teachers record attendance in <strong>{{ s.name }}</strong>.</p>
-
       <div class="options">
         <button class="opt" [class.opt--active]="s.attendance_mode === 'Daily'"
                 [disabled]="!canManage || saving()" (click)="setMode('Daily')">
@@ -18,7 +16,6 @@
           <span class="opt__desc">One attendance per student per day. Best for most schools.</span>
           @if (s.attendance_mode === 'Daily') { <span class="opt__badge">Current</span> }
         </button>
-
         <button class="opt" [class.opt--active]="s.attendance_mode === 'Subject'"
                 [disabled]="!canManage || saving()" (click)="setMode('Subject')">
           <span class="opt__title">📚 Subject-wise (period)</span>
@@ -26,10 +23,54 @@
           @if (s.attendance_mode === 'Subject') { <span class="opt__badge">Current</span> }
         </button>
       </div>
-
       @if (!canManage) {
         <p class="muted small">You can view this setting but only an admin can change it.</p>
       }
+    </div>
+
+    <div class="ux dwrap">
+      <div class="dcard">
+        <h2>School details on documents</h2>
+        <p class="muted">Printed in the header and footer of every receipt, salary slip and report card.</p>
+        <form class="form" (ngSubmit)="saveProfile()" novalidate>
+          <label>Address<input type="text" name="a" maxlength="300" [(ngModel)]="profile.address" [disabled]="!canManage" placeholder="Street, city, PIN" [class.bad]="touched() && profileErrors()['address']" /></label>
+          <div class="two">
+            <label>Phone<input type="tel" name="p" maxlength="40" [(ngModel)]="profile.phone" [disabled]="!canManage" [class.bad]="touched() && profileErrors()['phone']" />
+              @if (touched() && profileErrors()['phone']) { <small class="err">{{ profileErrors()['phone'] }}</small> }</label>
+            <label>Email<input type="email" name="e" maxlength="200" [(ngModel)]="profile.email" [disabled]="!canManage" [class.bad]="touched() && profileErrors()['email']" />
+              @if (touched() && profileErrors()['email']) { <small class="err">{{ profileErrors()['email'] }}</small> }</label>
+          </div>
+          <label>Footer line<input type="text" name="f" maxlength="200" [(ngModel)]="profile.footer" [disabled]="!canManage" placeholder="e.g. Thank you for being part of our school." /></label>
+          @if (canManage) { <div><button type="submit" class="btn btn--primary" [disabled]="saving()">Save details</button></div> }
+        </form>
+      </div>
+
+      <div class="dcard">
+        <h2>Document formats</h2>
+        <p class="muted">Choose how each PDF looks. Receipts and salary slips are downloadable by students and staff, and the PDF is sent on WhatsApp. Use <b>Preview</b> to see a sample first.</p>
+        <nav class="tabs" aria-label="Document type">
+          @for (t of docTypes; track t) { <button type="button" [class.on]="docType() === t" (click)="docType.set(t)">{{ docLabels[t] }}</button> }
+        </nav>
+        <div class="fmts">
+          @for (f of formats; track f.key) {
+            <article class="fmt" [class.fmt--on]="current(docType()) === f.key">
+              <div class="thumb thumb--{{ f.key }}" aria-hidden="true">
+                <div class="th-head"><i></i><i></i></div>
+                <div class="th-info"></div>
+                <div class="th-rows"><i></i><i></i><i></i><i></i></div>
+                <div class="th-total"></div>
+              </div>
+              <h4>{{ f.label }} @if (current(docType()) === f.key) { <span class="chip chip--ok">In use</span> }</h4>
+              <p>{{ f.desc }}</p>
+              <div class="row-gap">
+                <button type="button" class="btn btn--sm" (click)="preview(docType(), f.key)">👁 Preview</button>
+                @if (canManage && current(docType()) !== f.key) { <button type="button" class="btn btn--sm btn--primary" [disabled]="saving()" (click)="useFormat(docType(), f.key)">Use this</button> }
+              </div>
+            </article>
+          }
+        </div>
+        @if (!canManage) { <p class="muted small">Only an admin can change the formats.</p> }
+      </div>
     </div>
   }
 </section>

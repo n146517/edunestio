@@ -6,6 +6,7 @@
   height: calc(100vh / var(--app-zoom, 1));
   height: calc(100dvh / var(--app-zoom, 1));
   overflow: hidden;
+  background: var(--canvas, #f5f7fb);
 
   &__header {
     flex: none;
@@ -13,55 +14,58 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 1.25rem;
-    height: 56px;
-    background: #14532d;
+    height: 62px;
     color: #fff;
     position: relative;
     z-index: 1000;            // keep the header (and its user dropdown) above the body/nav
+    background:
+      radial-gradient(600px 120px at 85% -40%, rgba(110, 231, 183, .28), transparent 70%),
+      radial-gradient(500px 140px at 10% 140%, rgba(20, 184, 166, .22), transparent 70%),
+      linear-gradient(100deg, #064e3b 0%, #065f46 50%, #0f766e 100%);
+    box-shadow: 0 6px 24px -10px rgba(6, 78, 59, .55);
   }
 
   &__brand {
-    font-weight: 600;
+    font-weight: 800;
+    font-size: 1.08rem;
+    letter-spacing: -0.01em;
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
   }
 
   &__hamburger {
     display: none;            // shown only on small screens (media query below)
-    background: transparent;
-    border: none;
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .18);
     color: #fff;
-    font-size: 1.4rem;
+    font-size: 1.2rem;
     line-height: 1;
     cursor: pointer;
-    padding: 0.1rem 0.3rem;
+    width: 36px; height: 36px; border-radius: 11px;
   }
 
   &__logo {
     display: block;
-    border-radius: 6px;
+    border-radius: 9px;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .12);
   }
 
   /* School name, centered in the header (absolute so left/right widths don't shift it). */
   &__school {
     position: absolute; left: 50%; transform: translateX(-50%);
-    display: inline-flex; align-items: center; gap: 0.45rem;
-    color: #fff; font-weight: 600; font-size: 0.95rem;
-    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
-    padding: 0.25rem 0.9rem; border-radius: 999px; max-width: 46%;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    color: #fff; font-weight: 650; font-size: 0.95rem;
+    background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16);
+    padding: 0.35rem 1rem; border-radius: 999px; max-width: 46%;
+    backdrop-filter: blur(6px);
     &-ic { font-size: 1rem; flex: none; }
     &-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 760px) { display: none; } // keep small headers clean
   }
 
-  &__headright {
-    display: flex; align-items: center; gap: 0.75rem;
-  }
-
-  &__user {
-    position: relative;
-  }
+  &__headright { display: flex; align-items: center; gap: 0.7rem; }
+  &__user { position: relative; }
 
   &__body {
     display: flex;
@@ -70,173 +74,170 @@
     position: relative;
   }
 
-  &__overlay {
-    display: none;            // only used as the drawer backdrop on mobile
-  }
+  &__overlay { display: none; }  // only used as the drawer backdrop on mobile
 
   &__nav {
-    width: 256px;
+    width: 264px;
     flex: none;
-    background: #ffffff;
-    border-right: 1px solid #e5e9e6;
-    padding: 0.5rem 0;
+    background: #fff;
+    border-right: 1px solid var(--line, #e6e9ef);
+    padding: 0.6rem 0.65rem 1rem;
     overflow-y: auto;
-
-    ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
+    ul { list-style: none; margin: 0; padding: 0; }
   }
 
   &__content {
     flex: 1;
-    padding: 1.5rem 2rem;
+    padding: 1.6rem 2rem 2.5rem;
     min-width: 0;             // allow content (tables) to shrink instead of overflow
     overflow-y: auto;         // the page content scrolls on its own
+    animation: page-in .25s ease;
   }
 }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* ---- Mobile: sidebar becomes an off-canvas drawer ---- */
 @media (max-width: 900px) {
-  .shell__hamburger { display: inline-block; }
-
+  .shell__hamburger { display: inline-grid; place-items: center; }
   .shell__nav {
-    position: fixed;
-    top: 56px;
-    bottom: 0;
-    left: 0;
-    width: 260px;
-    transform: translateX(-100%);
-    transition: transform 0.2s ease;
-    z-index: 50;
-    overflow-y: auto;
-    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+    position: fixed; top: 62px; bottom: 0; left: 0; width: 272px;
+    transform: translateX(-100%); transition: transform 0.22s ease;
+    z-index: 50; box-shadow: 8px 0 30px rgba(15, 23, 42, 0.18);
   }
-
   .shell--nav-open .shell__nav { transform: translateX(0); }
-
   .shell--nav-open .shell__overlay {
-    display: block;
-    position: fixed;
-    top: 56px;
-    inset: 56px 0 0 0;
-    background: rgba(0, 0, 0, 0.4);
-    z-index: 40;
+    display: block; position: fixed; inset: 62px 0 0 0;
+    background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); z-index: 40;
   }
-
   .shell__content { padding: 1rem; }
 }
 
 /* ===== Grouped sidebar navigation ===== */
-.nav { list-style: none; margin: 0; padding: 0.5rem 0; }
-.nav__group { padding: 0; }
+.nav { list-style: none; margin: 0; padding: 0; }
+.nav__title { margin: 0.4rem 0.7rem 0.5rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #94a3b8; }
+.nav__group { padding: 0; margin-bottom: 0.15rem; }
 
 /* Group header (icon + label + caret) — and single top-level links reuse it. */
 .group-head {
-  display: flex; align-items: center; gap: 0.6rem; width: 100%;
+  display: flex; align-items: center; gap: 0.7rem; width: 100%;
   background: transparent; border: none; cursor: pointer; font: inherit; text-align: left;
-  padding: 0.7rem 0.9rem; color: #14532d; font-weight: 700; font-size: 0.92rem;
-  text-decoration: none; border-radius: 0; transition: background 0.1s ease;
-  &:hover { background: #eaf3ec; }
-  &__icon { font-size: 1.05rem; width: 1.3rem; text-align: center; flex: none; line-height: 1; }
-  /* Label keeps to one line; if ever too long it truncates with an ellipsis
-     instead of pushing the icon/caret out of alignment. */
+  padding: 0.6rem 0.7rem; color: #1e293b; font-weight: 650; font-size: 0.9rem;
+  text-decoration: none; border-radius: 12px; transition: background 0.15s ease, color 0.15s ease;
+  &:hover { background: #f1f5f9; }
+  &__icon {
+    font-size: 1rem; width: 32px; height: 32px; display: grid; place-items: center; flex: none; line-height: 1;
+    border-radius: 10px; background: #f1f5f9; transition: background .15s, box-shadow .15s;
+  }
+  /* Label keeps to one line; truncates with an ellipsis instead of pushing the caret. */
   &__label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &__caret { font-size: 0.95rem; color: #7c8a82; flex: none; }
+  &__caret { font-size: 0.95rem; color: #94a3b8; flex: none; transition: transform .15s; }
+  &.open { color: var(--brand-800, #14532d); .group-head__icon { background: var(--brand-100, #dcfce7); } }
 
   /* A single link that is the active route (e.g. Dashboard). */
-  &--link.active { background: #dcfce7; }
+  &--link.active {
+    color: #fff;
+    background: linear-gradient(135deg, #14532d, #16a34a);
+    box-shadow: 0 10px 22px -10px rgba(22, 163, 74, .7);
+    .group-head__icon { background: rgba(255, 255, 255, .18); }
+  }
 }
 
 /* Children list under a group */
 .nav-sub {
-  list-style: none; margin: 0 0 0.4rem; padding: 0;
+  list-style: none; margin: 0.1rem 0 0.45rem; padding: 0;
   position: relative;
-  /* subtle guide line like the mock */
-  &::before {
-    content: ''; position: absolute; left: 1.55rem; top: 0.1rem; bottom: 0.3rem;
-    width: 1px; background: #dce5df;
-  }
+  &::before { content: ''; position: absolute; left: 1.4rem; top: 0.2rem; bottom: 0.4rem; width: 2px; border-radius: 2px; background: #eef2f6; }
 }
 
 .sub-link {
+  position: relative;
   display: flex; align-items: center; gap: 0.6rem;
-  padding: 0.5rem 1.1rem 0.5rem 1.4rem; margin-left: 0.3rem;
-  color: #4b5a52; text-decoration: none; font-size: 0.9rem; border-radius: 8px;
-  transition: background 0.1s ease, color 0.1s ease;
+  padding: 0.48rem 0.8rem 0.48rem 2.2rem;
+  color: #475569; text-decoration: none; font-size: 0.875rem; font-weight: 500; border-radius: 10px;
+  transition: background 0.15s ease, color 0.15s ease;
 
   &__dot {
-    width: 7px; height: 7px; border-radius: 50%; background: #c3ccc6; flex: none;
-    transition: background 0.1s ease;
+    position: absolute; left: 1.22rem; width: 8px; height: 8px; border-radius: 50%;
+    background: #cbd5e1; border: 2px solid #fff; box-sizing: content-box; flex: none; transition: background 0.15s ease;
   }
   &__badge {
-    margin-left: auto; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.03em;
-    background: #e2e8e4; color: #6b7772; border-radius: 10px; padding: 0.08rem 0.4rem;
+    margin-left: auto; font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    background: #f1f5f9; color: #64748b; border-radius: 999px; padding: 0.1rem 0.45rem;
   }
 
-  &:hover { background: #f0f5f1; color: #14532d; }
+  &:hover { background: #f8fafc; color: #0f172a; }
   &.active {
-    background: #dcfce7; color: #166534; font-weight: 700;
-    .sub-link__dot { background: #16a34a; }
+    background: var(--brand-50, #f0fdf4); color: var(--brand-800, #14532d); font-weight: 700;
+    box-shadow: inset 0 0 0 1px #bbf7d0;
+    .sub-link__dot { background: var(--brand-600, #16a34a); box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
   }
-  &--planned { color: #9aa4a0; }
+  &--planned { color: #a3adba; }
 }
 
 .yearpick {
   display: inline-flex; align-items: center; gap: 0.4rem;
-  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.3);
-  border-radius: 8px; padding: 0.1rem 0.5rem;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 12px; padding: 0.15rem 0.55rem; height: 38px;
   &__ic { font-size: 0.9rem; }
   select {
     background: transparent; border: none; color: #fff; font: inherit; font-size: 0.85rem;
-    font-weight: 600; padding: 0.3rem 0.2rem; cursor: pointer; outline: none;
+    font-weight: 650; padding: 0.3rem 0.2rem; cursor: pointer; outline: none;
     option { color: #1f2a24; }  // readable in the opened list
   }
   @media (max-width: 560px) { display: none; } // keep the mobile header compact
 }
 
-.user-menu__trigger {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  color: #fff;
-  padding: 0.35rem 0.75rem;
-  border-radius: 4px;
-  cursor: pointer;
+.avatar {
+  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, #4ade80, #16a34a); color: #052e16; font-weight: 800; font-size: 0.9rem;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+  &--lg { width: 44px; height: 44px; border-radius: 14px; font-size: 1.1rem; color: #fff; margin-bottom: .55rem; }
 }
+
+.user-menu__trigger {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .18);
+  color: #fff;
+  padding: 0.2rem 0.6rem 0.2rem 0.25rem;
+  height: 40px;
+  border-radius: 13px;
+  cursor: pointer;
+  font: inherit;
+  transition: background .15s;
+  &:hover { background: rgba(255, 255, 255, .16); }
+}
+.user-menu__name {
+  display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; font-size: 0.84rem; font-weight: 650;
+  max-width: 160px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  small { font-size: 0.66rem; font-weight: 500; opacity: .7; }
+  @media (max-width: 640px) { display: none; }
+}
+.user-menu__caret { font-size: .7rem; opacity: .7; }
 
 .user-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 0.4rem);
+  top: calc(100% + 0.55rem);
   background: #fff;
-  color: #1f2a24;
-  border: 1px solid #e0e4e2;
-  border-radius: 6px;
-  min-width: 230px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  color: #0f172a;
+  border: 1px solid #eef1f5;
+  border-radius: 16px;
+  min-width: 250px;
+  box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.3);
   overflow: hidden;
   z-index: 1100;            // above the mobile nav drawer (z-index 50) so Sign out isn't hidden
+  animation: menu-in .15s ease;
 
-  &__info {
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid #eee;
-    font-size: 0.82rem;
-  }
-
-  &__email { font-weight: 600; }
-  &__tenant, &__roles { color: #5a645f; margin-top: 0.2rem; }
+  &__info { padding: 1rem 1.1rem 0.85rem; border-bottom: 1px solid #f1f5f9; font-size: 0.82rem; background: linear-gradient(180deg, #f8fafc, #fff); }
+  &__email { font-weight: 700; font-size: .92rem; }
+  &__tenant, &__roles { color: #64748b; margin-top: 0.2rem; }
 
   &__item {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 0.65rem 1rem;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font-size: 0.9rem;
-
-    &:hover { background: #f4f6f5; }
+    display: block; width: 100%; text-align: left; padding: 0.75rem 1.1rem;
+    background: transparent; border: none; cursor: pointer; font: inherit; font-size: 0.88rem; font-weight: 600; color: #334155;
+    &:hover { background: #f8fafc; }
+    &--out { color: #b42318; &:hover { background: #fef3f2; } }
   }
 }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

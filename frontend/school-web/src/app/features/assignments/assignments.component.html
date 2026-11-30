@@ -59,57 +59,57 @@
 
 <!-- Create / edit dialog -->
 @if (editorOpen()) {
-  <div class="modal-backdrop" (click)="closeEditor()">
-    <div class="modal modal--lg" (click)="$event.stopPropagation()">
-      <h2>{{ editId ? 'Edit' : 'New' }} Assignment</h2>
-      <div class="form-grid">
-        <label>Class <span class="req">*</span>
-          <select [(ngModel)]="fClassId" name="c" (change)="onEditClassChange()">
-            <option [ngValue]="0">Select…</option>
-            @for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }
-          </select>
-        </label>
-        <label>Section
-          <select [(ngModel)]="fSectionId" name="s" [disabled]="!fClassId">
-            <option [ngValue]="0">All sections</option>
-            @for (s of editSections(); track s.section_id) { <option [ngValue]="s.section_id">{{ s.name }}</option> }
-          </select>
-        </label>
-        <label>Subject
-          <select [(ngModel)]="fSubjectId" name="sub">
-            <option [ngValue]="0">—</option>
-            @for (s of subjects(); track s.subject_id) { <option [ngValue]="s.subject_id">{{ s.name }}</option> }
-          </select>
-        </label>
-        <label>Teacher
-          <select [(ngModel)]="fTeacherId" name="t">
-            <option [ngValue]="0">—</option>
-            @for (t of teachers(); track t.user_id) { <option [ngValue]="t.user_id">{{ t.full_name }}</option> }
-          </select>
-        </label>
-        <label class="span-2">Title <span class="req">*</span>
-          <input type="text" [(ngModel)]="fTitle" name="title" placeholder="e.g. Chapter 5 exercises" />
-        </label>
-        <label class="span-2">Description
-          <textarea rows="3" [(ngModel)]="fDesc" name="desc" placeholder="Instructions for students…"></textarea>
-        </label>
-        <label>Due date <input type="date" [(ngModel)]="fDue" name="due" /></label>
-        <label>Max marks <input type="number" [(ngModel)]="fMax" name="max" min="0" /></label>
-      </div>
-      <div class="modal__actions">
-        <button class="btn btn--ghost" (click)="closeEditor()">Cancel</button>
-        <button class="btn btn--primary" (click)="saveAssignment()" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save' }}</button>
-      </div>
+  <app-modal [title]="(editId ? 'Edit' : 'New') + ' assignment'" subtitle="Students of the selected class will see it in My Assignments." size="lg" (closed)="closeEditor()">
+    <div class="form-grid">
+      <label>Class <span class="req">*</span>
+        <select [(ngModel)]="fClassId" name="c" (change)="onEditClassChange()" [class.bad]="touched() && errs()['class']">
+          <option [ngValue]="0">Select…</option>
+          @for (c of classes(); track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }
+        </select>
+        @if (touched() && errs()['class']) { <small class="err">{{ errs()['class'] }}</small> }
+      </label>
+      <label>Section
+        <select [(ngModel)]="fSectionId" name="s" [disabled]="!fClassId">
+          <option [ngValue]="0">All sections</option>
+          @for (s of editSections(); track s.section_id) { <option [ngValue]="s.section_id">{{ s.name }}</option> }
+        </select>
+      </label>
+      <label>Subject
+        <select [(ngModel)]="fSubjectId" name="sub">
+          <option [ngValue]="0">—</option>
+          @for (s of subjects(); track s.subject_id) { <option [ngValue]="s.subject_id">{{ s.name }}</option> }
+        </select>
+      </label>
+      <label>Teacher
+        <select [(ngModel)]="fTeacherId" name="t">
+          <option [ngValue]="0">—</option>
+          @for (t of teachers(); track t.user_id) { <option [ngValue]="t.user_id">{{ t.full_name }}</option> }
+        </select>
+      </label>
+      <label class="span-2">Title <span class="req">*</span>
+        <input type="text" [(ngModel)]="fTitle" name="title" maxlength="200" placeholder="e.g. Chapter 5 exercises" [class.bad]="touched() && errs()['title']" />
+        @if (touched() && errs()['title']) { <small class="err">{{ errs()['title'] }}</small> }
+      </label>
+      <label class="span-2">Description
+        <textarea rows="3" [(ngModel)]="fDesc" name="desc" maxlength="2000" placeholder="Instructions for students…"></textarea>
+      </label>
+      <label>Due date <input type="date" [(ngModel)]="fDue" name="due" [class.bad]="touched() && errs()['due']" />
+        @if (touched() && errs()['due']) { <small class="err">{{ errs()['due'] }}</small> }
+      </label>
+      <label>Max marks <input type="number" [(ngModel)]="fMax" name="max" min="1" max="1000" [class.bad]="touched() && errs()['max']" />
+        @if (touched() && errs()['max']) { <small class="err">{{ errs()['max'] }}</small> }
+      </label>
     </div>
-  </div>
+    <div footer>
+      <button type="button" class="btn btn--ghost" (click)="closeEditor()">Cancel</button>
+      <button type="button" class="btn btn--primary" (click)="saveAssignment()" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </app-modal>
 }
 
 <!-- Submissions dialog -->
 @if (subsOpen()) {
-  <div class="modal-backdrop" (click)="closeSubs()">
-    <div class="modal modal--lg" (click)="$event.stopPropagation()">
-      <h2>Submissions · {{ subsFor()?.title }}</h2>
-      <p class="muted">{{ submittedCount() }} of {{ subs().length }} student(s) submitted.</p>
+  <app-modal [title]="'Submissions · ' + (subsFor()?.title ?? '')" [subtitle]="submittedCount() + ' of ' + subs().length + ' student(s) submitted.'" size="xl" (closed)="closeSubs()">
       @if (subsLoading()) {
         <p class="muted">Loading…</p>
       } @else {
@@ -137,7 +137,6 @@
           </table>
         </div>
       }
-      <div class="modal__actions"><button class="btn btn--ghost" (click)="closeSubs()">Close</button></div>
-    </div>
-  </div>
+      <div footer><button type="button" class="btn btn--ghost" (click)="closeSubs()">Close</button></div>
+  </app-modal>
 }

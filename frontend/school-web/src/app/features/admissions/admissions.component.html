@@ -11,10 +11,13 @@
 @if (showForm() && canManage) {
   <form class="adm-form" [formGroup]="form" (ngSubmit)="create()" novalidate>
     <div class="adm-form__grid">
-      <label class="field"><span>Applicant name *</span><input type="text" formControlName="ApplicantName" /></label>
-      <label class="field"><span>Guardian name</span><input type="text" formControlName="GuardianName" /></label>
-      <label class="field"><span>Phone</span><input type="text" formControlName="Phone" /></label>
-      <label class="field"><span>Email</span><input type="email" formControlName="Email" /></label>
+      <label class="field"><span>Applicant name <b class="req">*</b></span><input type="text" formControlName="ApplicantName" maxlength="150" [class.bad]="bad('ApplicantName')" />
+        @if (bad('ApplicantName')) { <small class="err">Applicant name is required.</small> }</label>
+      <label class="field"><span>Guardian name</span><input type="text" formControlName="GuardianName" maxlength="150" /></label>
+      <label class="field"><span>Phone <b class="req">*</b></span><input type="tel" formControlName="Phone" maxlength="20" placeholder="98765 43210" [class.bad]="bad('Phone')" />
+        @if (bad('Phone')) { <small class="err">{{ form.controls.Phone.hasError('required') ? 'Phone is required.' : 'Enter a valid phone number (10–15 digits).' }}</small> }</label>
+      <label class="field"><span>Email</span><input type="email" formControlName="Email" maxlength="200" placeholder="name@example.com" [class.bad]="bad('Email')" />
+        @if (bad('Email')) { <small class="err">Enter a valid email address.</small> }</label>
       <label class="field">
         <span>Source</span>
         <select formControlName="Source">
@@ -59,7 +62,7 @@
               <td>{{ e.phone ?? e.email ?? '—' }}</td>
               <td>{{ e.desired_class_name ?? '—' }}</td>
               <td><span class="badge badge--{{ e.stage }}">{{ e.stage }}</span></td>
-              <td class="actions">
+              <td><div class="actions">
                 @if (canConvert && !e.converted_student_id && e.stage !== 'Rejected' && e.stage !== 'Lost') {
                   <button class="link" (click)="convert(e)">Convert → Student</button>
                 }
@@ -70,7 +73,7 @@
                     @for (s of stages; track s) { <option [value]="s">{{ s }}</option> }
                   </select>
                 }
-              </td>
+              </div></td>
             </tr>
           }
         </tbody>

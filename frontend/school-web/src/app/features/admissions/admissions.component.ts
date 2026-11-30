@@ -1,10 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdmissionService } from '../../core/services/admission.service';
-import { AcademicService } from '../../core/services/academic.service';
+import { AdmissionService } from './data/admission.service';
+import { AcademicService } from '../academic/data/academic.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { NotificationService } from '../../core/services/notification.service';
 import { Enquiry, SchoolClass } from '../../core/models/api.models';
+import { ConfirmService } from '../../shared/ui/confirm.service';
 
 type LoadState = 'loading' | 'success' | 'error';
 
@@ -16,6 +17,7 @@ type LoadState = 'loading' | 'success' | 'error';
 })
 export class AdmissionsComponent {
   private readonly api = inject(AdmissionService);
+  private readonly dialog = inject(ConfirmService);
   private readonly academic = inject(AcademicService);
   private readonly fb = inject(FormBuilder);
   private readonly notify = inject(NotificationService);
@@ -33,10 +35,10 @@ export class AdmissionsComponent {
   protected readonly stages = ['New', 'Contacted', 'Application', 'Accepted', 'Admitted', 'Rejected', 'Lost'];
 
   protected readonly form = this.fb.nonNullable.group({
-    ApplicantName: ['', Validators.required],
-    GuardianName: [''],
-    Phone: [''],
-    Email: [''],
+    ApplicantName: ['', [Validators.required, Validators.maxLength(150), Validators.pattern(/\S/)]],
+    GuardianName: ['', [Validators.maxLength(150)]],
+    Phone: ['', [Validators.required, Validators.pattern(/^\+?[0-9][0-9\s-]{8,18}$/)]],
+    Email: ['', [Validators.email, Validators.maxLength(200)]],
     Source: ['Walk-in'],
     DesiredClassId: [0]
   });
@@ -57,29 +59,37 @@ export class AdmissionsComponent {
   protected filterStage(v: string): void { this.stageFilter.set(v); this.load(); }
   protected toggleForm(): void { this.showForm.update((v) => !v); }
 
+  /** True when a control should show its error (after touch or a submit attempt). */
+  protected bad(name: 'ApplicantName' | 'GuardianName' | 'Phone' | 'Email'): boolean {
+    const c = this.form.controls[name];
+    return c.invalid && (c.touched || this.submitted());
+  }
+  protected readonly submitted = signal(false);
+
   protected create(): void {
-    if (this.form.invalid || this.saving()) { this.form.markAllAsTouched(); return; }
+    this.submitted.set(true);
+    if (this.form.invalid || this.saving()) { this.form.markAllAsTouched(); this.notify.error('Please fix the highlighted fields.'); return; }
     this.saving.set(true);
     const v = this.form.getRawValue();
     this.api.saveEnquiry({
-      ApplicantName: v.ApplicantName,
+      ApplicantName: v.ApplicantName.trim(),
       GuardianName: v.GuardianName || null,
-      Phone: v.Phone || null,
-      Email: v.Email || null,
+      Phone: v.Phone.trim() || null,
+      Email: v.Email.trim() || null,
       Source: v.Source || null,
       DesiredClassId: v.DesiredClassId || null
     }).subscribe({
       next: (r) => {
         this.saving.set(false);
-        if (r.isSuccess) { this.notify.success('Enquiry created.'); this.form.reset({ Source: 'Walk-in', DesiredClassId: 0, ApplicantName: '', GuardianName: '', Phone: '', Email: '' }); this.showForm.set(false); this.load(); }
+        if (r.isSuccess) { this.notify.success('Enquiry created.'); this.form.reset({ Source: 'Walk-in', DesiredClassId: 0, ApplicantName: '', GuardianName: '', Phone: '', Email: '' }); this.submitted.set(false); this.showForm.set(false); this.load(); }
         else this.notify.error(r.resultCodeDescription ?? 'Failed.');
       },
       error: () => this.saving.set(false)
     });
   }
 
-  protected convert(e: Enquiry): void {
-    if (!confirm(`Convert "${e.applicant_name}" (${e.enquiry_number}) into a student?`)) return;
+  protected async convert(e: Enquiry): Promise<void> {
+    if (!(await this.dialog.yes('Convert to student?', `"${e.applicant_name}" (${e.enquiry_number}) will be admitted as a new student.`, { confirmText: 'Convert', tone: 'success' }))) return;
     this.api.convert(e.enquiry_id).subscribe({
       next: (r) => {
         if (r.isSuccess) { this.notify.success('Converted to student.'); this.load(); }

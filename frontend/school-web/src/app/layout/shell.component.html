@@ -14,6 +14,7 @@
     }
 
     <div class="shell__headright">
+      <app-inbox-bell />
       @if (showYearPicker && yearStore.years().length) {
         <label class="yearpick" title="Active academic year — scopes the portal">
           <span class="yearpick__ic">🗓</span>
@@ -28,16 +29,19 @@
 
     <div class="shell__user">
       <button type="button" class="user-menu__trigger" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()">
-        {{ store.username() ?? 'Account' }} &#9662;
+        <span class="avatar" aria-hidden="true">{{ (store.fullName() ?? store.username() ?? '?').charAt(0).toUpperCase() }}</span>
+        <span class="user-menu__name">{{ store.fullName() ?? store.username() ?? 'Account' }}<small>{{ store.roles().length ? store.roles()[0] : '' }}</small></span>
+        <span class="user-menu__caret" aria-hidden="true">&#9662;</span>
       </button>
       @if (menuOpen()) {
         <div class="user-menu" role="menu">
           <div class="user-menu__info">
+            <span class="avatar avatar--lg" aria-hidden="true">{{ (store.fullName() ?? store.username() ?? '?').charAt(0).toUpperCase() }}</span>
             <div class="user-menu__email">{{ store.fullName() ?? store.username() }}</div>
             <div class="user-menu__tenant">Tenant: {{ store.tenantName() ?? 'platform' }}</div>
             <div class="user-menu__roles">Roles: {{ store.roles().join(', ') || 'none' }}</div>
           </div>
-          <button type="button" class="user-menu__item" role="menuitem" (click)="logout()">Sign out</button>
+          <button type="button" class="user-menu__item user-menu__item--out" role="menuitem" (click)="logout()">⎋ Sign out</button>
         </div>
       }
     </div>
@@ -47,6 +51,7 @@
   <div class="shell__body">
     <div class="shell__overlay" (click)="closeNav()"></div>
     <nav class="shell__nav" aria-label="Main navigation">
+      <p class="nav__title">Menu</p>
       <ul class="nav">
         @for (item of nav; track item.label) {
           <li class="nav__group">
@@ -100,7 +105,7 @@
       </ul>
     </nav>
 
-    <main class="shell__content">
+    <main class="shell__content" id="app-content">
       <router-outlet />
     </main>
   </div>

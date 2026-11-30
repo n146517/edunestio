@@ -1,0 +1,79 @@
+<section class="page sched">
+  <header class="sched__head">
+    <div>
+      <h1>My Timetable</h1>
+      <p class="muted">Your weekly classes. The timetable is set by the admin or principal.</p>
+    </div>
+  </header>
+
+  @if (state() === 'loading') {
+    <div class="sched__empty"><span class="sched__spin" aria-hidden="true"></span><p class="muted">Loading your timetable…</p></div>
+  } @else if (state() === 'error') {
+    <div class="sched__empty"><span class="sched__emoji">⚠️</span><p class="error">Could not load your timetable.</p></div>
+  } @else if (!slots().length) {
+    <div class="sched__empty">
+      <span class="sched__emoji">🗓️</span>
+      <b>No periods assigned yet</b>
+      <p class="muted">Once the admin adds you to the timetable, your classes will appear here.</p>
+    </div>
+  } @else {
+    <div class="stats">
+      <div class="stat stat--green"><span>📚</span><div><b>{{ stats().periods }}</b><small>Periods / week</small></div></div>
+      <div class="stat stat--blue"><span>🏫</span><div><b>{{ stats().classes }}</b><small>Classes</small></div></div>
+      <div class="stat stat--amber"><span>📖</span><div><b>{{ stats().subjects }}</b><small>Subjects</small></div></div>
+      <div class="stat stat--pink"><span>⏰</span><div><b>{{ stats().todayCount }}</b><small>Today</small></div></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      @for (d of days; track d.n) {
+        <button type="button" role="tab" class="tab"
+                [class.tab--active]="selected() === d.n"
+                [class.tab--today]="today === d.n"
+                [attr.aria-selected]="selected() === d.n"
+                (click)="selected.set(d.n)">
+          <span class="tab__day">{{ d.short }}</span>
+          <span class="tab__count">{{ countFor(d.n) }}</span>
+          @if (today === d.n) { <i class="tab__dot" title="Today"></i> }
+        </button>
+      }
+    </div>
+
+    <div class="card">
+      <div class="card__title">
+        <h2>{{ days[selected() - 1].label }}</h2>
+        @if (selected() === today) { <span class="chip chip--today">Today</span> }
+        <span class="muted">{{ dayItems().length }} {{ dayItems().length === 1 ? 'period' : 'periods' }}</span>
+      </div>
+
+      @if (!dayItems().length) {
+        <div class="free"><span>☕</span><p>No classes on this day.</p></div>
+      } @else {
+        <ol class="timeline">
+          @for (s of dayItems(); track s.slot_id) {
+            <li class="slot" [class.slot--now]="status(s) === 'now'" [class.slot--done]="status(s) === 'done'"
+                [style.--accent]="color(s).fg" [style.--soft]="color(s).bg">
+              <div class="slot__time">
+                <b>{{ s.start_time ?? '—' }}</b>
+                <small>{{ s.end_time ?? '' }}</small>
+              </div>
+              <div class="slot__rail" aria-hidden="true"><i></i></div>
+              <div class="slot__card">
+                <div class="slot__top">
+                  <span class="slot__subject">{{ s.subject_name ?? '—' }}</span>
+                  @if (status(s) === 'now') { <span class="chip chip--now">● Now</span> }
+                  @if (status(s) === 'next') { <span class="chip chip--next">Up next</span> }
+                </div>
+                <div class="slot__meta">
+                  <span class="pill">🏫 {{ classLabel(s) }}</span>
+                  <span class="pill">🔢 Period {{ s.period_no }}</span>
+                  @if (s.room) { <span class="pill">🚪 Room {{ s.room }}</span> }
+                  @if (duration(s)) { <span class="pill pill--ghost">⏱ {{ duration(s) }}</span> }
+                </div>
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    </div>
+  }
+</section>

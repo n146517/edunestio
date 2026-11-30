@@ -1,0 +1,192 @@
+:host { display: block; }
+
+.sched { max-width: 1100px; }
+
+.sched__head {
+  margin-bottom: 1.25rem;
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; font-weight: 800; color: var(--ink); }
+  p { margin: 0; }
+}
+
+// ---- Stats ---------------------------------------------------------------
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .9rem;
+  margin-bottom: 1.25rem;
+}
+.stat {
+  --c: #047857; --b: #ecfdf5;
+  display: flex; align-items: center; gap: .85rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  > span {
+    display: grid; place-items: center;
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--b); font-size: 1.25rem;
+  }
+  b { display: block; font-size: 1.4rem; line-height: 1.1; color: var(--c); }
+  small { color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  &--blue  { --c: #1d4ed8; --b: #eff6ff; }
+  &--amber { --c: #b45309; --b: #fef3c7; }
+  &--pink  { --c: #be185d; --b: #fce7f3; }
+}
+
+// ---- Day tabs ------------------------------------------------------------
+.tabs {
+  display: flex; gap: .5rem;
+  padding: .4rem;
+  margin-bottom: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow-x: auto;
+}
+.tab {
+  position: relative;
+  flex: 1 0 auto;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  padding: .55rem 1rem;
+  border: 0; border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit; font-weight: 700; font-size: .9rem;
+  cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+  &:hover { background: var(--canvas); color: var(--ink); }
+  &__count {
+    min-width: 1.4rem; padding: .05rem .4rem;
+    border-radius: 999px;
+    background: var(--canvas);
+    font-size: .72rem; color: var(--muted);
+  }
+  &__dot {
+    position: absolute; top: .35rem; right: .55rem;
+    width: 6px; height: 6px; border-radius: 50%; background: #f59e0b;
+  }
+  &--active {
+    background: linear-gradient(135deg, #065f46, #0f766e);
+    color: #fff;
+    box-shadow: 0 6px 16px -6px rgba(6, 95, 70, .55);
+    &:hover { background: linear-gradient(135deg, #065f46, #0f766e); color: #fff; }
+    .tab__count { background: rgba(255, 255, 255, .22); color: #fff; }
+  }
+}
+
+// ---- Day card ------------------------------------------------------------
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 1.25rem 1.4rem 1.4rem;
+}
+.card__title {
+  display: flex; align-items: center; gap: .6rem;
+  margin-bottom: 1.1rem;
+  h2 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--ink); }
+  .muted { margin-left: auto; font-size: .85rem; }
+}
+
+.chip {
+  display: inline-flex; align-items: center;
+  padding: .15rem .6rem;
+  border-radius: 999px;
+  font-size: .72rem; font-weight: 700;
+  &--today { background: #fef3c7; color: #b45309; }
+  &--now   { background: #dcfce7; color: #15803d; animation: pulse 1.6s ease-in-out infinite; }
+  &--next  { background: #e0f2fe; color: #0369a1; }
+}
+
+// ---- Timeline ------------------------------------------------------------
+.timeline { list-style: none; margin: 0; padding: 0; }
+
+.slot {
+  display: grid;
+  grid-template-columns: 72px 24px 1fr;
+  align-items: stretch;
+  &__time {
+    padding-top: .9rem;
+    text-align: right;
+    b { display: block; font-size: .95rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+    small { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+  }
+  &__rail {
+    position: relative;
+    display: flex; justify-content: center;
+    &::before {
+      content: ''; position: absolute; top: 0; bottom: 0; left: 50%;
+      width: 2px; transform: translateX(-50%);
+      background: var(--line);
+    }
+    i {
+      position: relative; z-index: 1;
+      margin-top: 1.15rem;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--surface);
+      border: 3px solid var(--accent);
+    }
+  }
+  &:first-child .slot__rail::before { top: 1.2rem; }
+  &:last-child .slot__rail::before { bottom: calc(100% - 1.2rem); }
+
+  &__card {
+    margin: .35rem 0;
+    padding: .85rem 1rem;
+    background: var(--soft);
+    border: 1px solid transparent;
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    transition: transform .15s, box-shadow .15s;
+    &:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  }
+  &__top { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+  &__subject { font-size: 1.02rem; font-weight: 800; color: var(--accent); }
+  &__meta { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+  &--now .slot__card { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  &--now .slot__rail i { background: var(--accent); }
+  &--done { opacity: .55; }
+}
+
+.pill {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .22rem .6rem;
+  background: rgba(255, 255, 255, .8);
+  border: 1px solid rgba(15, 23, 42, .06);
+  border-radius: 8px;
+  font-size: .8rem; font-weight: 600; color: #334155;
+  &--ghost { background: transparent; color: var(--muted); }
+}
+
+// ---- Empty / loading -----------------------------------------------------
+.sched__empty, .free {
+  display: flex; flex-direction: column; align-items: center; gap: .4rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  p { margin: 0; }
+}
+.sched__empty {
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+}
+.sched__emoji, .free span { font-size: 2rem; }
+.free p { color: var(--muted); }
+.sched__spin {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 3px solid var(--line); border-top-color: #0f766e;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { opacity: .6; } }
+
+// ---- Responsive ----------------------------------------------------------
+@media (max-width: 800px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slot { grid-template-columns: 56px 20px 1fr; }
+}

@@ -62,7 +62,7 @@
               <td>{{ r.first_name }} {{ r.last_name }}</td>
               <td>
                 <input type="number" class="mark" [(ngModel)]="r.marks" [disabled]="r.is_absent || !canMarks"
-                       [min]="0" [max]="maxMarks" />
+                       [min]="0" [max]="maxMarks" [class.bad]="markError(r)" [title]="markError(r) ? 'Marks must be 0 – ' + maxMarks : ''" />
                 <label class="absent"><input type="checkbox" [(ngModel)]="r.is_absent" [disabled]="!canMarks" /> Absent</label>
               </td>
               <td>

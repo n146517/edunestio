@@ -55,6 +55,11 @@ public sealed class TimetableController : BaseApiController
         return Map(_bl.ForStudent(CurrentUser.TenantId, CurrentUser.StudentId.Value));
     }
 
+    /// <summary>The signed-in teacher's own weekly schedule (class, day, time, subject).</summary>
+    [HttpGet("teacher/mine")]
+    [RequirePermission(Permissions.TimetableView)]
+    public ActionResult TeacherMine() => Map(_bl.TeacherSchedule(CurrentUser.TenantId, CurrentUser.UserId));
+
     /// <summary>Create or update one slot.</summary>
     [HttpPost]
     [RequirePermission(Permissions.TimetableManage)]

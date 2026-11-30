@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { AttendanceService } from '../../core/services/attendance.service';
-import { AcademicService } from '../../core/services/academic.service';
-import { SettingsService } from '../../core/services/settings.service';
+import { AttendanceService } from './data/attendance.service';
+import { AcademicService } from '../academic/data/academic.service';
+import { SettingsService } from '../settings/data/settings.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { NotificationService } from '../../core/services/notification.service';
 import { AttendanceHistoryRow, AttendanceSheetRow, AttendanceStatus, SchoolClass, Section, Subject } from '../../core/models/api.models';

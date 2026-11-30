@@ -78,3 +78,19 @@ placeholders. Route guards are UX only — the API is the authority.
 - **Logging**: `LogWriter` structured lines (console + daily file), correlation id, no secrets/PII.
 - **Config/secrets**: `config/appsettings.json` (non-secrets) + environment variables; no secrets in source or bundle.
 - **Numbering**: `core.fn_next_document_number` gives race-safe per-tenant sequences (admission numbers, future receipts/certificates).
+
+## Frontend folder structure (src/app)
+
+```
+core/        auth, interceptors, models (shared contracts), services (api, notification, document)
+shared/ui/   modal, confirm, money pipe (pure UI, no business logic)
+layout/      shell, inbox-bell
+features/<domain>/
+  <domain>.routes.ts   routes of that feature (composed in app.routes.ts)
+  data/                services/stores of that feature
+  ui/                  small components used only by that feature
+students/  management/ (admin pages)  portal/ (student self-service pages)  data/
+staff/     teacher/ (teacher list + teacher portal)  hr/ (attendance, leaves, payroll, positions)  portal/ (self-service for all employees)  data/  ui/
+```
+Rules: a feature may import `core` and `shared`, avoid importing another feature's pages.
+To add a page: create the component in the right folder, add its route in `<domain>.routes.ts`.

@@ -244,3 +244,22 @@ Each lives under `frontend/school-web/src/app/features/<module>/` with a matchin
 `docker-compose.yml` mounts the base scripts and every `database/modules/NN_*.sql`
 into a Postgres container's init directory, so a fresh container comes up with the
 full schema + all module migrations applied.
+
+---
+## WhatsApp, online fee payment and new modules (migrations 32-35)
+
+Apply `database/modules/32_*.sql` to `35_*.sql` (the apply script does this in order). New screens: **Fees & Finance** (rebuilt), **My Fees** (student/guardian), public **/pay/{token}** page, **Teachers**, **Communication**, role-based **Dashboard**.
+
+### WhatsApp to guardians (guardian phone comes from the student profile)
+Messages sent automatically: fee reminder + pay link (button), payment receipt (every cash/online payment), absence (when attendance is saved as Absent, once per student per day), assignment marks (when graded), school activities and announcements (button).
+Every message is stored in the **Message log** (Communication > Message log).
+
+| `WhatsApp:Provider` | Behaviour |
+|---|---|
+| `Manual` (default) | Nothing is sent from the server. Messages wait as "Ready"; staff tap **Open WhatsApp** (wa.me link) and press send. Needs no account. |
+| `Cloud` | Sent by the server through the Meta WhatsApp Cloud API. Set `WhatsApp:PhoneNumberId` and the token (`EDUNESTIO_WHATSAPP_TOKEN` env var). Business-initiated messages outside the 24-hour window need an approved template with one body variable: set `WhatsApp:TemplateName` and `WhatsApp:TemplateLanguage`. |
+
+`WhatsApp:DefaultCountryCode` (default `91`) is added to 10-digit numbers. `App:PublicWebUrl` is the web address used in pay links (default `http://localhost:4200`).
+
+### Online payments
+`Payments:Provider`: `Mock` (development only, simulated checkout, refused when `ASPNETCORE_ENVIRONMENT=Production`) or `Razorpay` (`Payments:Razorpay:KeyId`, secret in `EDUNESTIO_RAZORPAY_SECRET`). The server creates the order, verifies the Razorpay signature, and books the receipt exactly once. Amount is always validated against the student's balance on the server. Guardians pay from the WhatsApp link without logging in; the link is a random 64-character token that expires in 30 days and the endpoints are rate limited per IP.

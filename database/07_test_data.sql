@@ -8,8 +8,8 @@
 
 -- Tenants (fixed ids for deterministic demos) --------------------------------
 INSERT INTO core.tenant (tenant_id, name, code, status, subscription_plan, currency_code)
-VALUES (1, 'Riverdale Demo School', 'riverdale', 'Active', 'Standard', 'USD'),
-       (2, 'Hillside Demo Academy', 'hillside',  'Active', 'Standard', 'USD')
+VALUES (1, 'Riverdale Demo School', 'riverdale', 'Active', 'Standard', 'INR'),
+       (2, 'Hillside Demo Academy', 'hillside',  'Active', 'Standard', 'INR')
 ON CONFLICT (tenant_id) DO NOTHING;
 -- keep the serial in sync
 SELECT setval(pg_get_serial_sequence('core.tenant','tenant_id'), GREATEST((SELECT max(tenant_id) FROM core.tenant),1));

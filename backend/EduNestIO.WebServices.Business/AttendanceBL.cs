@@ -36,7 +36,14 @@ public class AttendanceBL
                     remark = e.Remark
                 })
             };
-            return da.Mark(tenantId, payload);
+            var result = da.Mark(tenantId, payload);
+            if (result.result_code == 0)
+            {
+                // Tell guardians of absent students (de-duplicated per student per day; never blocks marking).
+                var absent = vo.Entries.Where(e => e.Status == "Absent").Select(e => e.StudentId).ToList();
+                if (absent.Count > 0) new NotificationBL().NotifyAbsentAsync(tenantId, actorUserId, vo.AttendDate, absent);
+            }
+            return result;
         }
         finally { ReleaseDBObject(da); }
     }

@@ -1,12 +1,21 @@
 <router-outlet />
-
+<app-confirm-host />
 <div class="toast-container" role="status" aria-live="polite">
   @for (n of notifications.notifications(); track n.id) {
     <div class="toast toast--{{ n.kind }}">
-      <span>{{ n.message }}</span>
-      <button type="button" class="toast__close" aria-label="Dismiss" (click)="notifications.dismiss(n.id)">
-        &times;
-      </button>
+      <span class="toast__ic" aria-hidden="true">
+        @switch (n.kind) {
+          @case ('success') { <svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg> }
+          @case ('error') { <svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01"/></svg> }
+          @default { <svg viewBox="0 0 24 24"><path d="M12 16v-5m0-3h.01"/></svg> }
+        }
+      </span>
+      <div class="toast__body">
+        <b>{{ n.kind === 'success' ? 'Done' : n.kind === 'error' ? 'Something needs attention' : 'Note' }}</b>
+        <span>{{ n.message }}</span>
+      </div>
+      <button type="button" class="toast__close" aria-label="Dismiss" (click)="notifications.dismiss(n.id)">&times;</button>
+      <i class="toast__bar"></i>
     </div>
   }
 </div>

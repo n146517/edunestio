@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ExamService } from '../../core/services/exam.service';
-import { AcademicService } from '../../core/services/academic.service';
+import { ExamService } from './data/exam.service';
+import { AcademicService } from '../academic/data/academic.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   AcademicYear,
@@ -95,9 +95,20 @@ export class ExamWizardComponent {
     this.selectedClassIds.set(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
   }
 
+  protected readonly dTouched = signal(false);
+  /** Errors of step 1 (exam details). */
+  protected dErrs(): Record<string, string> {
+    const e: Record<string, string> = {};
+    const d = this.details;
+    if (!d.Name.trim()) e['name'] = 'Exam name is required.';
+    if (d.StartDate && d.EndDate && d.EndDate < d.StartDate) e['end'] = 'End date cannot be before the start date.';
+    if (!this.selectedClassIds().length) e['classes'] = 'Select at least one class.';
+    return e;
+  }
+
   protected saveDetailsAndNext(): void {
-    if (!this.details.Name.trim()) { this.notify.info('Exam name is required.'); return; }
-    if (!this.selectedClassIds().length) { this.notify.info('Select at least one class.'); return; }
+    this.dTouched.set(true);
+    if (Object.keys(this.dErrs()).length) { this.notify.error('Please fix the highlighted fields.'); return; }
     this.saving.set(true);
     this.api.save({
       ExamId: this.examId(),
