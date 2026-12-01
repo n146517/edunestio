@@ -64,7 +64,7 @@
       </article>
     } @else {
     <h2 class="sec">School overview</h2>
-    <section class="kpis kpis--5">
+    <section class="kpis kpis--5 kpis--compact">
       <article class="kpi kpi--green"><span class="kpi__ic">👨‍🎓</span><div><small>Students</small><b>{{ d.students.total }}</b><em>+{{ d.students.new_this_month }} this month · {{ d.students.male }}M / {{ d.students.female }}F</em></div></article>
       <article class="kpi kpi--violet"><span class="kpi__ic">👩‍🏫</span><div><small>Teachers</small><b>{{ d.teachers.active }}</b><em>{{ d.teachers.on_leave }} on leave</em></div></article>
       <article class="kpi kpi--blue"><span class="kpi__ic">✅</span><div><small>Attendance today</small><b>{{ d.attendance_today.percent !== null ? d.attendance_today.percent + '%' : 'Not marked' }}</b><em>{{ d.attendance_today.absent }} absent · {{ d.attendance_today.late }} late</em></div></article>
@@ -75,7 +75,6 @@
         <article class="kpi kpi--amber"><span class="kpi__ic">📞</span><div><small>Open enquiries</small><b>{{ d.admissions.open }}</b><em>{{ d.admissions.followups_due }} follow-ups due</em></div></article>
       }
     </section>
-
     <section class="grid-3">
       <article class="card span-2">
         <div class="card__head"><div><h3>Attendance, last 7 days</h3><p class="muted">Share of students present or late</p></div>

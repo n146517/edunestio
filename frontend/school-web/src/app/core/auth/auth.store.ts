@@ -18,6 +18,9 @@ export class AuthStore {
     return !!a && new Date(a.expiresAtUtc).getTime() > Date.now();
   });
 
+  readonly userId = computed(() => this._auth()?.userId ?? null);
+  /** True until the user replaces a temporary password set by an admin. */
+  readonly mustChangePassword = computed(() => this._auth()?.mustChangePassword === true);
   readonly username = computed(() => this._auth()?.username ?? null);
   readonly fullName = computed(() => this._auth()?.fullName ?? null);
   /** The student id this login represents (Student/Guardian self-service), or null. */
@@ -56,6 +59,11 @@ export class AuthStore {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(result));
   }
 
+  /** Called after the user has chosen their own password. */
+  markPasswordChanged(): void {
+    const a = this._auth();
+    if (a) this.set({ ...a, mustChangePassword: false });
+  }
   clear(): void {
     this._auth.set(null);
     sessionStorage.removeItem(STORAGE_KEY);

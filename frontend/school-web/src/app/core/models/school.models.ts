@@ -147,6 +147,8 @@ export interface OnlineOrder {
   currency: string;
   student_name: string;
   school_name: string;
+  /** Optional text shown in the payment window (defaults to the fee text). */
+  description?: string;
 }
 
 export interface OnlineVerifyRequest {

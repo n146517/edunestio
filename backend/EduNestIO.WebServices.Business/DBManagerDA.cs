@@ -1,4 +1,4 @@
-﻿using EduNestIO.Common.Data;
+using EduNestIO.Common.Data;
 using EduNestIO.Common.Logging;
 using EduNestIO.WebServices.DataAccess;
 
@@ -33,7 +33,10 @@ public static class DBManagerDA
         Communication = 15,
         Dashboard = 16,
         Staff = 17,
-        Transport = 18
+        Transport = 18,
+        Billing = 19,
+        Access = 20,
+        Onboarding = 21
     }
 
     public static DBBase? GetDBObject(DAType type, string connectionName = "")
@@ -58,6 +61,9 @@ public static class DBManagerDA
             DAType.Dashboard  => new DashboardDA(connectionName),
             DAType.Staff      => new StaffDA(connectionName),
             DAType.Transport  => new TransportDA(connectionName),
+            DAType.Billing    => new BillingDA(connectionName),
+            DAType.Access     => new AccessDA(connectionName),
+            DAType.Onboarding => new OnboardingDA(connectionName),
             _ => null
         };
         return db;

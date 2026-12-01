@@ -33,8 +33,7 @@ export class LoginComponent {
     { username: 'riverdale.admin', role: 'School Admin', icon: '🏫' },
     { username: 'riverdale.teacher', role: 'Teacher', icon: '👩‍🏫' },
     { username: 'riverdale.student', role: 'Student', icon: '🎓' },
-    { username: 'hillside.admin', role: 'Hillside Admin', icon: '🏛️' },
-    { username: 'superadmin', role: 'Super Admin', icon: '🛡️' }
+    { username: 'hillside.admin', role: 'Hillside Admin', icon: '🏛️' }
   ];
 
   protected readonly form = this.fb.nonNullable.group({
@@ -69,7 +68,9 @@ export class LoginComponent {
       },
       error: (e: unknown) => {
         this.submitting.set(false);
-        const msg = (e as { message?: string })?.message;
+        const err = e as { message?: string; status?: number; error?: { resultCodeDescription?: string } };
+        if (err?.status === 403 && err.error?.resultCodeDescription) { this.error.set(err.error.resultCodeDescription); return; }
+        const msg = err?.message;
         this.error.set(msg && !/http/i.test(msg) ? msg : 'Invalid username or password.');
       }
     });

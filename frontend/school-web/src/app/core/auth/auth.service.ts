@@ -29,6 +29,10 @@ export class AuthService {
       .pipe(map((res) => res.data));
   }
 
+  /** Replaces the signed-in user's own password. */
+  changePassword(currentPassword: string, newPassword: string): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/change-password`, { currentPassword, newPassword });
+  }
   logout(): void {
     this.store.clear();
   }

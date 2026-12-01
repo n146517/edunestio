@@ -25,7 +25,10 @@ public sealed class AuthController : ControllerBase
             return BadRequest(ApiResponse.Fail(ResultCodes.VALIDATION_ERROR, "Username and password are required.", cid));
         }
 
-        var (code, result) = new AuthBL().Login(vo);
+        var bl = new AuthBL();
+        var (code, result) = bl.Login(vo);
+        if (code == ResultCodes.FORBIDDEN && bl.FailureMessage is not null)
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ResultCodes.FORBIDDEN, bl.FailureMessage, cid));
         if (code != ResultCodes.SUCCESS || result is null)
         {
             // Generic failure (no enumeration): always 401 with the same message.
@@ -35,6 +38,18 @@ public sealed class AuthController : ControllerBase
         return Ok(ApiResponse.Ok(result, cid));
     }
 
+    /// <summary>The signed-in user replaces their own password (needs the current one).</summary>
+    [HttpPost("change-password")]
+    [Authorize]
+    public ActionResult ChangePassword([FromBody] ChangePasswordVO vo)
+    {
+        var cid = HttpContext.Items.TryGetValue("CorrelationId", out var c) ? c?.ToString() : null;
+        var ctx = CurrentUserAccessor.FromPrincipal(User);
+        var error = new AuthBL().ChangePassword(ctx.TenantId, ctx.UserId, ctx.Username, vo.CurrentPassword ?? "", vo.NewPassword ?? "");
+        return error is null
+            ? Ok(ApiResponse.Ok(null, cid))
+            : BadRequest(ApiResponse.Fail(ResultCodes.VALIDATION_ERROR, error, cid));
+    }
     /// <summary>Returns the current authenticated user's context (from the validated token).</summary>
     [HttpGet("me")]
     [Authorize]

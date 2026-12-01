@@ -26,9 +26,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           notifications.error('Cannot reach the server. Check your connection.');
           break;
         case 401:
+          // A wrong password on the sign-in forms is handled by those pages, not as an expired session.
+          if (req.url.endsWith('/auth/login')) break;
           store.clear();
           notifications.error('Your session has expired. Please sign in again.');
-          void router.navigate(['/login']);
+          void router.navigate([router.url.startsWith('/owner') ? '/owner/login' : '/login']);
+          break;
+        case 402:
+          // Subscription expired: the school can only use the Billing page until it pays.
+          notifications.error(desc ?? 'Your subscription has expired. Please pay the pending invoice.');
+          if (!router.url.startsWith('/billing')) void router.navigate(['/billing']);
           break;
         case 403:
           // Surface the denial but DON'T force the whole page to /forbidden — a single

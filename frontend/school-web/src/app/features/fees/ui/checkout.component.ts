@@ -102,7 +102,7 @@ export class CheckoutComponent implements OnInit {
         amount: Math.round(o.amount * 100),
         currency: o.currency,
         name: o.school_name,
-        description: `Fees: ${o.student_name}`,
+        description: o.description ?? `Fees: ${o.student_name}`,
         theme: { color: '#16a34a' },
         handler: (r: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) =>
           this.paid.emit({ OrderId: o.order_id, ProviderOrderId: r.razorpay_order_id, ProviderPaymentId: r.razorpay_payment_id, Signature: r.razorpay_signature }),

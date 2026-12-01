@@ -1,10 +1,15 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { StaffService } from '../features/staff/data/staff.service';
 import { Inbox, InboxItem } from '../core/models/staff.models';
 
-/** Header bell: unread count + dropdown of in-app notifications (refreshes every 45 seconds). */
+/**
+ * Header bell: unread count + dropdown of in-app notifications (refreshes every 45 seconds).
+ * The dropdown closes on a click anywhere else, on Escape and whenever the user moves to another page.
+ */
 @Component({
   selector: 'app-inbox-bell',
   imports: [DatePipe],
@@ -54,12 +59,20 @@ export class InboxBellComponent {
   protected readonly data = signal<Inbox | null>(null);
   protected readonly open = signal(false);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   constructor() {
     this.refresh();
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => { this.open.set(false); this.refresh(); });
     const t = setInterval(() => this.refresh(), 45000);
     inject(DestroyRef).onDestroy(() => clearInterval(t));
   }
 
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(e: Event): void {
+    if (this.open() && !this.host.nativeElement.contains(e.target as Node)) this.open.set(false);
+  }
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void { this.open.set(false); }
   private refresh(): void { this.api.inbox(20).subscribe({ next: (d) => this.data.set(d), error: () => undefined }); }
 
   protected toggle(): void { this.open.update((v) => !v); if (this.open()) this.refresh(); }

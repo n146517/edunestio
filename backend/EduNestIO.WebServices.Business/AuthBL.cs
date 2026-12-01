@@ -21,6 +21,8 @@ public class AuthBL
 
     private readonly ICacheService _cache;
     private readonly TimeSpan _sessionCacheTtl;
+    /// <summary>Set when a login is refused for a reason the user may be told (e.g. school disabled).</summary>
+    public string? FailureMessage { get; private set; }
 
     /// <summary>No caching: every validation goes to the database.</summary>
     public AuthBL() : this(new NullCacheService(), 0) { }
@@ -60,6 +62,22 @@ public class AuthBL
                 return (ResultCodes.UNAUTHORIZED, null);
             }
 
+            // A school disabled by the platform owner cannot sign in. Checked only after the password is proven, so it reveals nothing to guessers.
+            var roleNames = (u["roles"] as JArray)?.Select(x => x.ToString()).ToList() ?? new();
+            // The owner and the school accounts use separate sign-ins.
+            var ownerPortal = string.Equals(vo.Portal, "owner", StringComparison.OrdinalIgnoreCase);
+            var isOwner = roleNames.Contains(Roles.PlatformOwner);
+            if (ownerPortal != isOwner)
+            {
+                FailureMessage = isOwner ? "This account signs in at the owner portal (/owner/login), not the school sign-in." : "This portal is for the platform owner only. School users should use the school sign-in.";
+                return (ResultCodes.FORBIDDEN, null);
+            }
+            if (!roleNames.Contains(Roles.SaaSSuperAdmin) && string.Equals(u.Value<string>("tenant_status"), "Suspended", StringComparison.OrdinalIgnoreCase))
+            {
+                var note = u.Value<string>("access_note");
+                FailureMessage = "Access for this school has been disabled." + (string.IsNullOrWhiteSpace(note) ? " Please contact the platform administrator." : " Reason: " + note);
+                return (ResultCodes.FORBIDDEN, null);
+            }
             var userId = u.Value<long>("user_id");
             var tenantId = u.Value<int?>("tenant_id") ?? 0;
             var token = PasswordHasher.NewSessionToken();
@@ -81,6 +99,7 @@ public class AuthBL
                 FullName = u.Value<string>("full_name"),
                 TenantName = u.Value<string>("tenant_name"),
                 StudentId = u.Value<long?>("student_id"),
+                MustChangePassword = u.Value<bool?>("must_change_password") ?? false,
                 Roles = (u["roles"] as JArray)?.Select(x => x.ToString()).ToList() ?? new(),
                 Permissions = (u["permissions"] as JArray)?.Select(x => x.ToString()).ToList() ?? new()
             };
@@ -93,6 +112,27 @@ public class AuthBL
         }
     }
 
+    /// <summary>
+    /// Changes the caller's own password after checking the current one. Returns null on success or a message the user may see.
+    /// </summary>
+    public string? ChangePassword(int tenantId, long userId, string username, string current, string next)
+    {
+        var bad = TeacherBL.CheckPassword(next);
+        if (bad is not null) return bad;
+        if (current == next) return "The new password must be different from the current one.";
+        AuthDA? da = null;
+        try
+        {
+            da = (AuthDA)GetDBObject(DAType.Auth)!;
+            var env = da.Authenticate(0, username);
+            if (env.result_code != 0 || env.data is not JObject u || u.Value<long>("user_id") != userId) return "Current password is incorrect.";
+            if (!PasswordHasher.Verify(current, u.Value<string>("password_hash") ?? "", u.Value<string>("password_salt") ?? "")) return "Current password is incorrect.";
+            var (hash, salt) = PasswordHasher.Hash(next);
+            var r = da.SetPassword(tenantId, userId, hash, salt);
+            return r.result_code == 0 ? null : (r.message ?? "Could not change the password.");
+        }
+        finally { ReleaseDBObject(da); }
+    }
     /// <summary>Validates a bearer token and returns the caller's security context, or null.</summary>
     public UserContext? ValidateToken(string token)
     {

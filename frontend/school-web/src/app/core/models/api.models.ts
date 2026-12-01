@@ -18,6 +18,8 @@ export interface StatusData {
 export interface LoginRequest {
   username: string;
   password: string;
+  /** 'owner' for the owner portal sign-in. */
+  Portal?: string;
 }
 
 export interface LoginResult {
@@ -30,6 +32,8 @@ export interface LoginResult {
   fullName: string | null;
   tenantName: string | null;
   studentId: number | null;
+  /** Password was set by an admin: must be replaced before using the app. */
+  mustChangePassword?: boolean;
   roles: string[];
   permissions: string[];
 }

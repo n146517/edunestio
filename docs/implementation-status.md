@@ -53,7 +53,7 @@ Legend: ✅ Done · 🟡 Partial · ⬜ Planned (scaffolded placeholder only)
 | 22 | Grievances & Helpdesk | ⬜ | Planned. |
 | 23 | Reports & Exports | ⬜ | Planned. |
 | 24 | Settings & Configuration | 🟡 | Tenant profile fields (locale/time zone/currency/numbering) exist in schema; UI planned. |
-| 25 | SaaS Platform Admin | 🟡 | Tenant table + statuses + SaaSSuperAdmin role + cross-tenant guard exist; onboarding UI planned. |
+| 25 | SaaS Platform Admin (owner portal + subscription billing) | ✅ | Owner portal at `/owner` (own sign-in `/owner/login`, separate `PlatformOwner` account): dynamic plans (monthly/yearly, fixed and/or per-student price, trial days, grace days), school onboarding, per-school price overrides, free days, invoices, online + offline payments with numbered receipts, overdue/expiry notifications, WhatsApp payment details/receipts, enable/disable school logins and individual admin logins, password reset. School admin sees plan, expiry, invoices, receipts and notifications at `/billing`, can pay online or from the WhatsApp link (`/subscription-pay/:token`). Expired schools are limited to the Billing page (HTTP 402 elsewhere). Details in [`saas-billing.md`](saas-billing.md). Verified end to end over HTTP against PostgreSQL 18; no automated tests were written for this module and the Angular screens were compile-checked, not clicked through. |
 | 26 | Audit & Compliance | 🟡 | `audit_log` table + `fn_write_audit` exist; systematic wiring across modules planned. |
 | 27 | Import/Export | ⬜ | Planned. |
 

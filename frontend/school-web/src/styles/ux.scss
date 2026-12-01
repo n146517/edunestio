@@ -83,6 +83,7 @@ $shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px -8px rgba(16, 24, 40, 0.0
     &--teal { background: linear-gradient(135deg, #0f766e 0%, #14b8a6 60%, #5eead4 100%); }
     &--slate { background: linear-gradient(135deg, #334155 0%, #64748b 60%, #cbd5e1 100%); }
   }
+  .kpis--compact { gap: .6rem; .kpi { padding: .6rem .75rem; gap: .6rem; border-radius: 14px; &__ic { width: 34px; height: 34px; font-size: 1rem; border-radius: 10px; } small { font-size: .62rem; } b { font-size: 1.15rem; margin: 0; } em { font-size: .65rem; } } }
   a.kpi { text-decoration: none; transition: transform 0.12s; &:hover { transform: translateY(-2px); } }
 
   /* ---- charts ---- */

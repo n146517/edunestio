@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
@@ -30,7 +30,7 @@ public static class PaymentGateway
         return AppConfig.IsProduction ? "Online payments are not configured. Please contact the school office." : null;
     }
 
-    public static async Task<GatewayOrder> CreateOrderAsync(long orderId, decimal amount, string currency)
+    public static async Task<GatewayOrder> CreateOrderAsync(long orderId, decimal amount, string currency, string receiptPrefix = "fee")
     {
         if (!IsRazorpay)
             return new GatewayOrder($"mock_order_{orderId}_{Guid.NewGuid():N}"[..40], "Mock", null, true);
@@ -40,7 +40,7 @@ public static class PaymentGateway
         {
             ["amount"] = paise,
             ["currency"] = string.IsNullOrWhiteSpace(currency) ? "INR" : currency.ToUpperInvariant(),
-            ["receipt"] = $"fee_{orderId}",
+            ["receipt"] = $"{receiptPrefix}_{orderId}",
             ["notes"] = new JObject { ["edunest_order_id"] = orderId.ToString(CultureInfo.InvariantCulture) }
         };
         using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.razorpay.com/v1/orders")

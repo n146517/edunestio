@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>EduNestIO - Functionality Document</title>
+<style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: Segoe UI, Arial, sans-serif; font-size: 11pt; color: #1f2937; line-height: 1.45; }
+h1 { font-size: 26pt; color: #1e3a8a; margin: 0 0 4px; }
+h2 { font-size: 15pt; color: #1e3a8a; border-bottom: 2px solid #1e3a8a; padding-bottom: 3px; margin-top: 24px; page-break-after: avoid; }
+h3 { font-size: 12pt; color: #111827; margin: 14px 0 4px; page-break-after: avoid; }
+.sub { color: #6b7280; margin-bottom: 18px; }
+ul, ol { margin: 4px 0 8px 0; padding-left: 22px; }
+li { margin-bottom: 3px; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 10pt; }
+th, td { border: 1px solid #d1d5db; padding: 5px 8px; text-align: left; vertical-align: top; }
+th { background: #eff6ff; }
+code { background: #f3f4f6; padding: 0 3px; font-size: 9.5pt; }
+pre { background: #f3f4f6; padding: 8px; font-size: 9pt; }
+.note { background: #fef9c3; border-left: 4px solid #eab308; padding: 6px 10px; margin: 8px 0; }
+</style></head><body>
+
+<h1>EduNestIO</h1>
+<div class="sub">School Management SaaS &mdash; Functionality Document<br>
+Stack: ASP.NET Core Web API &bull; Angular &bull; PostgreSQL &bull; Redis (optional) &bull; Docker</div>
+
+<h2>1. Project Overview</h2>
+<ol>
+<li>EduNestIO is a multi-tenant School Management SaaS. Each school (tenant) sees only its own data.</li>
+<li>The backend follows Controller &rarr; Business (BL) &rarr; Data Access (DA) &rarr; PostgreSQL stored functions. Functions take a JSON payload and return a JSON envelope <code>{ result_code, message, data }</code>. No ORM is used.</li>
+<li>The frontend is an Angular app with a shell (sidebar, top bar, user menu, notifications bell, toasts), route guards and HTTP interceptors.</li>
+<li>The solution has these backend projects: <code>Cache.Service</code>, <code>Common</code>, <code>WebServices.DataAccess</code>, <code>WebServices.Business</code>, <code>WebServices.RestAPI</code> and <code>Tests</code>.</li>
+<li>The database is built from numbered SQL scripts (00&ndash;08) plus module migrations (10&ndash;39, 99), applied by <code>apply-all.ps1</code> or <code>docker-init.sh</code>.</li>
+</ol>
+
+<h2>2. Platform Foundation</h2>
+<ol>
+<li><b>Multi-tenancy:</b> the tenant id comes from the authenticated session, never from client input. Stored functions re-check ownership, and cross-tenant access returns 404.</li>
+<li><b>Authentication:</b> login with an opaque bearer token, PBKDF2 (SHA-256) password hashing, and a session table (8-hour sessions).</li>
+<li><b>Authorization:</b> roles plus granular permissions, enforced on the server with <code>[RequirePermission]</code>. The role-to-permission map is seeded in the database.</li>
+<li><b>Roles:</b> SaaSSuperAdmin, SchoolAdmin, Principal, Accountant, AdmissionOfficer, Teacher, ClassTeacher, Librarian, TransportManager, HRPayrollManager, Student, Guardian, Receptionist.</li>
+<li><b>Error handling and tracing:</b> central exception filter, standard <code>ApiResponse</code> format, correlation-id middleware.</li>
+<li><b>Logging:</b> <code>LogWriter</code> writes to console and daily files.</li>
+<li><b>API docs:</b> Swagger/OpenAPI in Development, with a bearer scheme.</li>
+<li><b>Dev seed:</b> idempotent demo tenants and users (Riverdale, Hillside) with hashed passwords and no hard-coded secrets.</li>
+<li><b>Branding:</b> original SVG logo, favicon and module icons.</li>
+</ol>
+
+<h2>3. Functional Modules</h2>
+
+<h3>3.1 Dashboard</h3>
+<ul>
+<li>Admin/Principal overview: students, teachers, attendance trend, fee trend, dues, enquiries, leave, messages, activities and exams.</li>
+<li>Teacher &ldquo;my day&rdquo; view.</li>
+<li>Each section appears only if the user has the matching permission.</li>
+</ul>
+
+<h3>3.2 Student Records</h3>
+<ul>
+<li>List with summary cards (total, active, inactive, graduated, withdrawn).</li>
+<li>Search by name, admission number, roll number or guardian phone. Filters for class, section, academic year and status. Pagination.</li>
+<li>Student profile page: overview, personal, academic, guardian, address and record history.</li>
+<li>Create/edit form with frontend and backend validation. Admission number is auto-generated and stays stable on edit. Roll number must be unique, and the section must belong to the class.</li>
+<li>Status management (Active, Inactive, Graduated, Withdrawn) with reason and audit. Deactivate is a soft delete, and students can be reactivated.</li>
+<li>Enrollment history per class. Promote (single or bulk), Graduate and Withdraw.</li>
+</ul>
+
+<h3>3.3 Admissions &amp; Enquiry CRM</h3>
+<ul>
+<li>Auto-numbered enquiries, stage funnel and follow-ups.</li>
+<li>Convert an enquiry to a student. Converting twice is rejected (409).</li>
+</ul>
+
+<h3>3.4 Academic Setup</h3>
+<ul><li>Academic years, classes, sections and subjects, in a tabbed screen.</li></ul>
+
+<h3>3.5 Attendance (Students)</h3>
+<ul>
+<li>Class-wise daily marking: Present, Absent, Late, Leave. Bulk &ldquo;mark all&rdquo;.</li>
+<li>Monthly register, per-student history and today summary.</li>
+<li>Attendance modes and a leave lock for approved leave days.</li>
+<li>Automatic WhatsApp message to the guardian on absence.</li>
+</ul>
+
+<h3>3.6 Timetable</h3>
+<ul>
+<li>Class timetable and schedule. Teachers see a read-only weekly timetable. Students see their own timetable.</li>
+</ul>
+
+<h3>3.7 Homework &amp; Assignments</h3>
+<ul>
+<li>Teachers create and edit assignments. A teacher sees only the assignments they created or those for their subjects and classes.</li>
+<li>Student submissions per assignment and marks entry. Marks trigger a WhatsApp message.</li>
+<li>Students see their assignments in the portal.</li>
+</ul>
+
+<h3>3.8 Fees &amp; Finance</h3>
+<ul>
+<li>Fee heads, fee structures and per-student demands with discounts. Edit, waive or delete a demand. Class-wide fee generation.</li>
+<li>Overview with KPIs and charts.</li>
+<li>Collect fees: select dues, part payment, validation, and a receipt popup/print. Receipt numbers are race-safe.</li>
+<li>Payment list with CSV export. Reversal with a reason.</li>
+<li>Dues and defaulter list with WhatsApp reminders. Reports, including collection by mode.</li>
+<li>Student ledger and balances. Money is stored as NUMERIC.</li>
+<li>Online payment from &ldquo;My Fees&rdquo; for students and guardians. Public WhatsApp pay link. Gateway adapters: Mock (dev) and Razorpay.</li>
+</ul>
+
+<h3>3.9 Exams &amp; Report Cards</h3>
+<ul>
+<li>Multi-class exams with type, academic year, dates and description.</li>
+<li>Four-step Create Exam wizard: details, subjects per class (theory/practical, max/pass marks), schedule, done.</li>
+<li>Marks entry (Exam &rarr; Class &rarr; Section &rarr; Subject) with an absent flag. Excel template export and import with preview and validation.</li>
+<li>Exam list with status tabs: Upcoming, Ongoing, Completed, Published.</li>
+<li>Result preview with totals, percentage, grade and pass/fail. A publish guard blocks publishing when marks are missing unless overridden.</li>
+<li>Class-wise report card list and a printable report card. Server-generated PDF report cards.</li>
+</ul>
+
+<h3>3.10 Student &amp; Guardian Portal</h3>
+<ul>
+<li>My Timetable, My Attendance, My Assignments, My Fees (with online payment), My Leaves and Apply Leave.</li>
+<li>Students and guardians can view their own academic data and download fee receipts.</li>
+</ul>
+
+<h3>3.11 Student Leave</h3>
+<ul><li>Students or guardians apply for leave. Admin reviews it in Leave Admin. Approved leave locks attendance for those days.</li></ul>
+
+<h3>3.12 Teachers</h3>
+<ul>
+<li>Teacher profile, subjects per class, class-teacher assignment (one per class/section).</li>
+<li>The login is created together with the profile. Status: Active, OnLeave, Inactive, Resigned (sessions are revoked). Password reset and safe delete.</li>
+</ul>
+
+<h3>3.13 Teacher Portal &amp; Staff HR</h3>
+<ul>
+<li><b>Self-service:</b> own profile and weekly timetable, own attendance (once a day), own leave (Casual, Sick, Earned, Unpaid, Other, with overlap check and cancel), own salary and printable payslips.</li>
+<li><b>Admin:</b> daily attendance sheet, monthly report, leave approve/reject/revoke, salary structures with history.</li>
+<li><b>Payroll:</b> monthly payroll from attendance (absent and unpaid leave deducted), bonus/adjustment, mark paid, printable slips. The school week is Mon&ndash;Sat.</li>
+<li><b>Positions:</b> each school defines its own posts (Teacher, Accountant, HR, Guard, etc.). A position sets login access, teaching or not, working days, shift start and grace time, self-attendance, yearly leave quota and default salary. Menus follow the position&rsquo;s permissions, and everyone gets a &ldquo;My Work&rdquo; group.</li>
+</ul>
+
+<h3>3.14 Communication &amp; Notifications</h3>
+<ul>
+<li>School activities/notices, announcements and a WhatsApp message log with de-duplication.</li>
+<li>Automatic WhatsApp for absence, assignment marks, fee receipts, salary slips and holiday notices.</li>
+<li>Delivery by manual <code>wa.me</code> link or the WhatsApp Cloud API.</li>
+<li>In-app notification bell for every user. Admins are told when a teacher marks attendance or applies for leave. Teachers are told of attendance edits, leave decisions and salary changes or payments.</li>
+</ul>
+
+<h3>3.15 Holidays</h3>
+<ul>
+<li>Yearly calendar with types Public, School, Vacation and Emergency, for everyone, students or staff.</li>
+<li>Shown on every portal. Add, edit and cancel. &ldquo;Notify now&rdquo; sends in-app and WhatsApp messages.</li>
+<li>Staff holidays count as off days in attendance, leave and payroll.</li>
+</ul>
+
+<h3>3.16 Transport</h3>
+<ul>
+<li>Routes with stop-wise monthly fare, and vehicles (seats, driver).</li>
+<li>Students on transport, with change and stop. Monthly billing goes into the fee ledger (head TRANSPORT) and is idempotent.</li>
+<li>Guardians see route, stop, driver and fare in My Fees.</li>
+</ul>
+
+<h3>3.17 PDF Documents</h3>
+<ul>
+<li>Server-made PDFs (QuestPDF) for fee receipts, salary slips and report cards.</li>
+<li>Five formats (Classic, Modern, Compact, Elegant, Minimal), chosen per document type in Settings, with school address, phone, email, footer and a sample preview.</li>
+<li>Public WhatsApp links open the PDF without login using an expiring token.</li>
+</ul>
+
+<h3>3.18 Settings</h3>
+<ul><li>School profile, locale, time zone, currency and numbering. Document format and letterhead options.</li></ul>
+
+<h2>4. Redis Cache Service (latest change)</h2>
+<ol>
+<li>New project <code>EduNestIO.Cache.Service</code> with <code>ICacheService</code>, <code>RedisCacheService</code>, <code>NullCacheService</code> and a DI extension.</li>
+<li>Cache failures count as a miss, so the database stays the source of truth.</li>
+<li><code>AuthBL.ValidateToken</code> uses a read-through session cache. The key is a SHA-256 hash of the token, so the raw token is never stored. Staleness is bounded by <code>Redis:SessionCacheSeconds</code>. <code>InvalidateToken</code> clears an entry on logout or revocation.</li>
+<li><code>GET /api/status</code> now reports cache state: up, down or disabled. This never fails the health check.</li>
+<li>Unit tests in <code>CacheServiceTests.cs</code>.</li>
+</ol>
+
+<h2>5. Docker &amp; Deployment</h2>
+<table>
+<tr><th>Service</th><th>Details</th></tr>
+<tr><td>web</td><td>nginx + Angular on port 8080, proxies <code>/api/</code> to the API</td></tr>
+<tr><td>api</td><td>ASP.NET Core on port 5022, health check <code>/api/status</code></td></tr>
+<tr><td>db</td><td>PostgreSQL 16; <code>docker-init.sh</code> applies base scripts and all modules on first start</td></tr>
+<tr><td>redis</td><td>Redis 7, password protected, no persistence, 128 MB allkeys-lru</td></tr>
+</table>
+<ul>
+<li>Dockerfiles for backend and frontend, <code>.dockerignore</code> files, <code>.env.example</code>, and a GitHub workflow folder.</li>
+</ul>
+
+<h2>6. Security Summary</h2>
+<ul>
+<li>Server-derived tenant id, with checks again inside the database functions.</li>
+<li>PBKDF2 password hashing. Parameterized JSON calls to the database (no SQL string building).</li>
+<li>Permission checks on the server for every protected endpoint.</li>
+<li>No secrets in source or in the frontend bundle. Configuration through environment variables.</li>
+<li>Expiring tokens for public pay and document links.</li>
+</ul>
+
+<h2>7. Testing</h2>
+<ul>
+<li>xUnit tests: password hashing, cache service, and database-backed tenant-isolation tests over real HTTP (set <code>EDUNESTIO_TEST_DB</code>).</li>
+<li>Per-module tests cover permissions, cross-tenant access and key business rules (for example convert-twice returns 409 and payment reversal).</li>
+<li>The implementation status document records 60 passing tests on live PostgreSQL 18 at its last update. The Redis change added more tests after that.</li>
+</ul>
+
+<h2>8. Known Limitations</h2>
+<ul>
+<li>Student document upload and download is not implemented (it needs a secure file-storage subsystem).</li>
+<li>Bulk ZIP download of report cards is not implemented.</li>
+<li>Real payment gateway and WhatsApp credentials must be supplied. Adapters are ready.</li>
+<li>PDF layouts were checked for generation and size, not visually.</li>
+<li>Not yet built: Library, Inventory, Hostel, Canteen, Grievances/Helpdesk, Reports &amp; Exports, Import/Export, SaaS onboarding UI. Audit logging is only partly wired.</li>
+</ul>
+
+<h2>9. Demo Logins (development seed)</h2>
+<table>
+<tr><th>Username</th><th>Role</th><th>Tenant</th></tr>
+<tr><td>superadmin</td><td>SaaSSuperAdmin</td><td>Platform</td></tr>
+<tr><td>riverdale.admin</td><td>SchoolAdmin</td><td>Riverdale</td></tr>
+<tr><td>riverdale.teacher</td><td>Teacher (view only)</td><td>Riverdale</td></tr>
+<tr><td>hillside.admin</td><td>SchoolAdmin</td><td>Hillside</td></tr>
+</table>
+<p>The password is set by <code>Seed__DemoUserPassword</code>. See <code>docs/test-logins.md</code>.</p>
+
+</body></html>

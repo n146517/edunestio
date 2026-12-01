@@ -58,6 +58,8 @@ export class SendResultComponent {
   private readonly comm = inject(CommunicationService);
   readonly title = input<string>('WhatsApp messages');
   readonly summary = input.required<SendSummary>();
+  /** Optional override for recording a message as sent (the owner portal uses its own endpoint). */
+  readonly markSent = input<((id: number) => void) | null>(null);
   readonly closed = output<void>();
   private readonly opened = signal<Set<number>>(new Set());
 
@@ -67,6 +69,7 @@ export class SendResultComponent {
   protected sent(m: QueuedMessage): void {
     // Staff opened the chat: record it as sent so the message log stays accurate.
     this.opened.update((s) => new Set(s).add(m.outboxId));
-    this.comm.markOutbox(m.outboxId, 'Sent').subscribe();
+    const custom = this.markSent();
+    if (custom) custom(m.outboxId); else this.comm.markOutbox(m.outboxId, 'Sent').subscribe();
   }
 }

@@ -92,6 +92,9 @@ public class Startup
                 _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 40, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
 
+        if (ConfigurationRoot.GetValue("Billing:SchedulerEnabled", true))
+            services.AddHostedService<Services.BillingScheduler>();
+
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(c =>
         {
@@ -126,6 +129,7 @@ public class Startup
         app.UseCors();
         app.UseRateLimiter();
         app.UseAuthentication();
+        app.UseMiddleware<SubscriptionGateMiddleware>();
         app.UseAuthorization();
 
         app.UseEndpoints(endpoints => endpoints.MapControllers());

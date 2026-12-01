@@ -1,4 +1,4 @@
-﻿import { Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { authGuard, homeRedirectGuard } from './core/auth/auth.guard';
 import { studentsRoutes } from './features/students/students.routes';
 import { staffRoutes } from './features/staff/staff.routes';
@@ -14,6 +14,10 @@ import { leaveRoutes } from './features/leave/leave.routes';
 import { settingsRoutes } from './features/settings/settings.routes';
 import { timetableRoutes } from './features/timetable/timetable.routes';
 import { assignmentsRoutes } from './features/assignments/assignments.routes';
+import { billingRoutes } from './features/billing/billing.routes';
+import { accessRoutes } from './features/access/access.routes';
+import { onboardingRoutes } from './features/onboarding/onboarding.routes';
+import { ownerRoutes } from './features/owner/owner.routes';
 
 /**
  * Application routes. Each feature owns its routes in features/<name>/<name>.routes.ts;
@@ -24,6 +28,16 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent)
+  },
+  {
+    path: 'subscription-pay/:token',
+    loadComponent: () => import('./features/billing/pay-subscription-public.component').then((m) => m.PaySubscriptionPublicComponent)
+  },
+  ...ownerRoutes,
+  {
+    path: 'change-password',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/auth/change-password.component').then((m) => m.ChangePasswordComponent)
   },
   {
     path: 'forbidden',
@@ -49,6 +63,9 @@ export const routes: Routes = [
       ...settingsRoutes,
       ...timetableRoutes,
       ...assignmentsRoutes,
+      ...billingRoutes,
+      ...accessRoutes,
+      ...onboardingRoutes,
       // Placeholder routes for planned modules (see docs/implementation-status.md).
       {
         path: 'placeholder/:module',

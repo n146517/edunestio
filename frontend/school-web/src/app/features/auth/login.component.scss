@@ -100,3 +100,6 @@
   &__t { min-width: 0; b { display: block; font-size: .78rem; color: #0f172a; } small { display: block; font-size: .7rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 }
 .lg__foot { margin: .2rem 0 0; text-align: center; font-size: .74rem; color: #94a3b8; }
+
+.lg__owner { display: block; text-align: center; margin-top: 1rem; font-size: .85rem; font-weight: 600; color: #15803d; text-decoration: none; }
+.lg__owner:hover { text-decoration: underline; }

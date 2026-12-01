@@ -6,6 +6,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { AcademicYearStore } from '../features/academic/data/academic-year.store';
 import { Router } from '@angular/router';
 import { InboxBellComponent } from './inbox-bell.component';
+import { SubscriptionBannerComponent } from '../features/billing/ui/subscription-banner.component';
 
 interface NavItem {
   label: string;
@@ -22,7 +23,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, InboxBellComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, InboxBellComponent, SubscriptionBannerComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss'
 })
@@ -117,6 +118,7 @@ export class ShellComponent {
       label: 'Administration', route: ['/teachers'], icon: '🧑‍💼',
       children: [
         { label: 'Staff', route: ['/teachers'], perm: 'teacher.view' },
+        { label: 'Staff Onboarding', route: ['/staff-onboarding'], perm: 'teacher.manage' },
         { label: 'Communication', route: ['/communication'], perm: 'communication.view' },
         { label: 'Staff HR', route: ['/staff-hr'], perm: ['teacher.manage', 'payroll.view'] },
         { label: 'Transport', route: ['/transport'], perm: 'transport.view' }
@@ -127,6 +129,8 @@ export class ShellComponent {
       label: 'Settings', route: ['/settings'], icon: '⚙️', perm: 'settings.view',
       children: [
         { label: 'General Settings', route: ['/settings'], perm: 'settings.view' },
+        { label: 'Users & Access', route: ['/access'], perm: 'access.manage' },
+        { label: 'Subscription & Billing', route: ['/billing'], perm: 'billing.view' },
         { label: 'Academic Year', route: ['/academic-setup'], perm: 'academic.manage' },
         { label: 'Classes & Sections', route: ['/academic-setup'], perm: 'academic.manage' }
       ]

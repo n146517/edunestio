@@ -41,6 +41,7 @@
             <div class="user-menu__tenant">Tenant: {{ store.tenantName() ?? 'platform' }}</div>
             <div class="user-menu__roles">Roles: {{ store.roles().join(', ') || 'none' }}</div>
           </div>
+          <a class="user-menu__item" role="menuitem" routerLink="/change-password" (click)="menuOpen.set(false)">🔑 Change password</a>
           <button type="button" class="user-menu__item user-menu__item--out" role="menuitem" (click)="logout()">⎋ Sign out</button>
         </div>
       }
@@ -106,6 +107,7 @@
     </nav>
 
     <main class="shell__content" id="app-content">
+      <app-subscription-banner />
       <router-outlet />
     </main>
   </div>

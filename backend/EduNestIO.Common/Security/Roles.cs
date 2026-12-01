@@ -4,6 +4,8 @@ namespace EduNestIO.Common.Security;
 public static class Roles
 {
     public const string SaaSSuperAdmin = "SaaSSuperAdmin";
+    /// <summary>Project owner. Separate from SaaSSuperAdmin; can use only the owner portal.</summary>
+    public const string PlatformOwner = "PlatformOwner";
     public const string SchoolAdmin = "SchoolAdmin";
     public const string Principal = "Principal";
     public const string Accountant = "Accountant";
@@ -92,6 +94,11 @@ public static class Permissions
     public const string HolidayManage = "holiday.manage";
     public const string TransportView = "transport.view";
     public const string TransportManage = "transport.manage";
+    // Subscription billing (school side)
+    public const string BillingView = "billing.view";
+    public const string BillingPay = "billing.pay";
+    // School access control (logins and roles)
+    public const string AccessManage = "access.manage";
     // Platform
     public const string TenantManage = "platform.tenant.manage";
 }

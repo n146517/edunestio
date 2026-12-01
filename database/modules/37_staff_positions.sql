@@ -321,7 +321,7 @@ BEGIN
         IF COALESCE(p_payload->>'PasswordHash','') = '' OR COALESCE(p_payload->>'PasswordSalt','') = '' THEN
             RETURN jsonb_build_object('result_code',3,'message','Password is required to create a login','data',NULL);
         END IF;
-        IF EXISTS (SELECT 1 FROM core.app_user WHERE tenant_id = p_tenant_id AND lower(username) = lower(v_username)) THEN
+        IF EXISTS (SELECT 1 FROM core.app_user WHERE lower(username) = lower(v_username)) THEN
             RETURN jsonb_build_object('result_code',7,'message','That username is already taken','data',NULL);
         END IF;
         INSERT INTO core.app_user (tenant_id, username, email, full_name, password_hash, password_salt, is_active, created_by)

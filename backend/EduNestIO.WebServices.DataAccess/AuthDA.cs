@@ -21,4 +21,6 @@ public class AuthDA : DBBase
 
     public DbResult ValidateSession(string token) =>
         DAHelper.ExecuteTenantJson(DbMaster, "core.fn_validate_session", 0, new { token });
+    public DbResult SetPassword(int tenantId, long userId, string hash, string salt) =>
+        DAHelper.ExecuteTenantJson(DbMaster, "core.fn_user_set_password", tenantId, new { user_id = userId, password_hash = hash, password_salt = salt });
 }
