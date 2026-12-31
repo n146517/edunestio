@@ -493,16 +493,16 @@
     <div class="modal" (click)="$event.stopPropagation()">
       <h2>Student Photo</h2>
       <div class="photo-edit">
-        <div class="photo-edit__preview">
+        <button type="button" class="photo-edit__preview" (click)="photoPick.click()" title="Click to choose a photo" style="cursor:pointer;padding:0;font:inherit">
           @if (form.PhotoUrl) {
             <img [src]="form.PhotoUrl" alt="Photo preview" />
           } @else {
-            <span>No photo</span>
+            <span>📷 Click to add photo</span>
           }
-        </div>
-        <label class="photo-edit__pick">Choose an image (max 2 MB)
-          <input type="file" accept="image/*" (change)="onPhotoSelected($event)" />
-        </label>
+        </button>
+        <button type="button" class="btn btn--sm" (click)="photoPick.click()">{{ form.PhotoUrl ? 'Change photo' : 'Choose photo' }}</button>
+        <small class="muted">JPG or PNG. It is cropped to passport size automatically.</small>
+        <input #photoPick type="file" accept="image/jpeg,image/png" hidden (change)="onPhotoSelected($event)" />
         @if (form.PhotoUrl) {
           <button class="btn btn--danger-outline btn--sm" (click)="clearPhoto()">Remove photo</button>
         }

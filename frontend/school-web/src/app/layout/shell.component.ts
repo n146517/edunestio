@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthStore } from '../core/auth/auth.store';
 import { AuthService } from '../core/auth/auth.service';
+import { BrandingStore } from '../core/services/branding.store';
 import { AcademicYearStore } from '../features/academic/data/academic-year.store';
 import { Router } from '@angular/router';
 import { InboxBellComponent } from './inbox-bell.component';
@@ -36,8 +37,12 @@ export class ShellComponent {
   /** Everyone (staff, students, guardians) gets the global academic-year switcher. */
   protected readonly showYearPicker = true;
 
+  /** School logo, name and address in the header (shown to everyone in the school). */
+  protected readonly branding = inject(BrandingStore);
+
   constructor() {
     if (this.showYearPicker) this.yearStore.load();
+    this.branding.load();
   }
 
   /** Handle the header year dropdown change. */
@@ -121,7 +126,8 @@ export class ShellComponent {
         { label: 'Staff Onboarding', route: ['/staff-onboarding'], perm: 'teacher.manage' },
         { label: 'Communication', route: ['/communication'], perm: 'communication.view' },
         { label: 'Staff HR', route: ['/staff-hr'], perm: ['teacher.manage', 'payroll.view'] },
-        { label: 'Transport', route: ['/transport'], perm: 'transport.view' }
+        { label: 'Transport', route: ['/transport'], perm: 'transport.view' },
+        { label: 'ID Cards', route: ['/id-cards'], perm: 'idcard.generate' }
       ]
     },
 
@@ -195,7 +201,12 @@ export class ShellComponent {
   }
 
   protected logout(): void {
+    const owner = this.store.isOwner();
     this.auth.logout();
-    void this.router.navigate(['/login']);
+    void this.router.navigate([owner ? '/owner/login' : '/login']);
+  }
+  /** Platform owner: leave the school portal (the owner guard switches the session back). */
+  protected backToOwner(): void {
+    void this.router.navigate(['/owner/schools']);
   }
 }

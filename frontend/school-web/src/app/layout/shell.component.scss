@@ -54,16 +54,24 @@
   /* School name, centered in the header (absolute so left/right widths don't shift it). */
   &__school {
     position: absolute; left: 50%; transform: translateX(-50%);
-    display: inline-flex; align-items: center; gap: 0.5rem;
-    color: #fff; font-weight: 650; font-size: 0.95rem;
-    background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16);
-    padding: 0.35rem 1rem; border-radius: 999px; max-width: 46%;
-    backdrop-filter: blur(6px);
-    &-ic { font-size: 1rem; flex: none; }
-    &-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    display: inline-flex; align-items: center; gap: 0.55rem;
+    color: #fff; max-width: 44%;
+    background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14);
+    padding: 0.2rem 0.85rem 0.2rem 0.25rem; border-radius: 999px;
+    backdrop-filter: blur(6px); transition: background .15s ease;
+    &:hover { background: rgba(255, 255, 255, .12); }
+    &-ic { display: grid; place-items: center; width: 26px; height: 26px; flex: none; font-size: 0.8rem; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+    &-logo { width: 26px; height: 26px; object-fit: contain; flex: none; border-radius: 50%; background: #fff; padding: 2px; }
+    &-txt { display: flex; align-items: center; min-width: 0; gap: 0.5rem; }
+    &-name { flex: none; font-size: 0.82rem; font-weight: 650; letter-spacing: .1px; white-space: nowrap; line-height: 1.2; }
+    &-addr {
+      min-width: 0; font-size: 0.72rem; font-weight: 450; color: rgba(255, 255, 255, .72);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;
+      padding-left: 0.5rem; border-left: 1px solid rgba(255, 255, 255, .28);
+    }
+    @media (max-width: 1100px) { &-addr { display: none; } }
     @media (max-width: 760px) { display: none; } // keep small headers clean
   }
-
   &__headright { display: flex; align-items: center; gap: 0.7rem; }
   &__user { position: relative; }
 
@@ -117,7 +125,7 @@
 .nav__title { margin: 0.4rem 0.7rem 0.5rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #94a3b8; }
 .nav__group { padding: 0; margin-bottom: 0.15rem; }
 
-/* Group header (icon + label + caret) — and single top-level links reuse it. */
+/* Group header (icon + label + caret) â€” and single top-level links reuse it. */
 .group-head {
   display: flex; align-items: center; gap: 0.7rem; width: 100%;
   background: transparent; border: none; cursor: pointer; font: inherit; text-align: left;
@@ -241,3 +249,11 @@
   }
 }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+// Platform owner viewing a school's portal.
+.owner-view {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+  margin-bottom: .75rem; padding: .55rem .9rem; border-radius: 12px;
+  background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; font-size: .85rem;
+  &__btn { background: #7c2d12; color: #fff; border: none; border-radius: 9px; padding: .35rem .8rem; font: inherit; font-weight: 700; cursor: pointer; }
+}

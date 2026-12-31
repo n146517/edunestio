@@ -55,6 +55,15 @@ public sealed class StudentController : BaseApiController
     }
 
     /// <summary>
+    /// Sets (JPG/PNG data URL) or removes (null) the student's photo. The normal update keeps the
+    /// old photo when none is sent, so removing a photo needs this call.
+    /// </summary>
+    [HttpPut("{id:long}/photo")]
+    [RequirePermission(Permissions.StudentUpdate)]
+    public ActionResult SetPhoto(long id, [FromBody] IdCardPhotoVO vo)
+        => Map(new IdCardBL().SetPhoto(CurrentUser.TenantId, "student", id, vo.PhotoUrl));
+
+    /// <summary>
     /// Explicit, audited status change (Active, Inactive, Graduated, Withdrawn).
     /// Distinct from a plain deactivate so graduation/withdrawal are not conflated.
     /// </summary>

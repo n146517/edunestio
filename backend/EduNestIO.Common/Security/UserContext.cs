@@ -17,9 +17,12 @@ public sealed class UserContext
     public IReadOnlyList<string> Roles { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> Permissions { get; init; } = Array.Empty<string>();
 
-    /// <summary>Platform SaaS super admins are not bound to a single tenant.</summary>
-    public bool IsPlatformAdmin => Roles.Contains(Common.Security.Roles.SaaSSuperAdmin);
+    /// <summary>The platform owner (superadmin). Not bound to a single tenant.</summary>
+    public bool IsPlatformAdmin => Roles.Contains(Common.Security.Roles.PlatformOwner);
 
-    public bool HasPermission(string permission) =>
-        IsPlatformAdmin || Permissions.Contains(permission);
+    /// <summary>
+    /// No blanket bypass: the platform owner gets school permissions only while a school is
+    /// open on its session (core.fn_validate_session), so tenant 0 never reaches school data.
+    /// </summary>
+    public bool HasPermission(string permission) => Permissions.Contains(permission);
 }

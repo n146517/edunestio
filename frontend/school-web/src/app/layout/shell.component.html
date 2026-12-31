@@ -6,10 +6,17 @@
       <span>EduNestIO</span>
     </div>
 
-    @if (store.tenantName()) {
-      <div class="shell__school" title="Signed in to this school">
-        <span class="shell__school-ic">🏫</span>
-        <span class="shell__school-name">{{ store.tenantName() }}</span>
+    @if (branding.branding()?.name ?? store.tenantName(); as schoolName) {
+      <div class="shell__school" [title]="schoolName + (branding.branding()?.address ? ' · ' + branding.branding()?.address : '')">
+        @if (branding.branding()?.logo_url; as logo) {
+          <img class="shell__school-logo" [src]="logo" alt="" />
+        } @else {
+          <span class="shell__school-ic">🏫</span>
+        }
+        <span class="shell__school-txt">
+          <span class="shell__school-name">{{ schoolName }}</span>
+          @if (branding.branding()?.address; as addr) { <span class="shell__school-addr">{{ addr }}</span> }
+        </span>
       </div>
     }
 
@@ -107,6 +114,12 @@
     </nav>
 
     <main class="shell__content" id="app-content">
+      @if (store.isOwnerInSchool()) {
+        <div class="owner-view" role="status">
+          <span>Owner view: you are seeing <b>{{ store.tenantName() }}</b> as its School Admin. Changes you make are real and are recorded.</span>
+          <button type="button" class="owner-view__btn" (click)="backToOwner()">Back to owner portal</button>
+        </div>
+      }
       <app-subscription-banner />
       <router-outlet />
     </main>

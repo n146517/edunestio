@@ -63,6 +63,11 @@ export class StudentService {
     return this.http.put<ApiResponse<unknown>>(`${this.base}/${id}`, body);
   }
 
+  /** Sets (data URL) or removes (null) the student's photo. */
+  setPhoto(id: number, photoUrl: string | null): Observable<ApiResponse<unknown>> {
+    return this.http.put<ApiResponse<unknown>>(`${this.base}/${id}/photo`, { PhotoUrl: photoUrl });
+  }
+
   setStatus(id: number, body: StudentStatusRequest): Observable<ApiResponse<unknown>> {
     return this.http.post<ApiResponse<unknown>>(`${this.base}/${id}/status`, body);
   }

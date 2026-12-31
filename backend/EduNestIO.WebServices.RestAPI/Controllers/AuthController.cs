@@ -50,6 +50,30 @@ public sealed class AuthController : ControllerBase
             ? Ok(ApiResponse.Ok(null, cid))
             : BadRequest(ApiResponse.Fail(ResultCodes.VALIDATION_ERROR, error, cid));
     }
+    /// <summary>
+    /// Platform owner only: open a school's portal (tenantId &gt; 0) or go back to the owner portal (0).
+    /// Same token; the session now resolves to that school with SchoolAdmin permissions.
+    /// </summary>
+    [HttpPost("switch-school")]
+    [Authorize]
+    [RequireOwner]
+    public ActionResult SwitchSchool([FromBody] SwitchSchoolVO vo)
+    {
+        var cid = HttpContext.Items.TryGetValue("CorrelationId", out var c) ? c?.ToString() : null;
+        if (vo.TenantId < 0) return BadRequest(ApiResponse.Fail(ResultCodes.VALIDATION_ERROR, "Invalid school.", cid));
+        var raw = Request.Headers.Authorization.ToString();
+        var token = raw.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? raw["Bearer ".Length..].Trim() : raw.Trim();
+        var (ctx, tenantName, error) = new AuthBL().SwitchSchool(token, vo.TenantId, cid);
+        if (ctx is null) return BadRequest(ApiResponse.Fail(ResultCodes.VALIDATION_ERROR, error ?? "Could not open the school.", cid));
+        LogWriter.WriteLog(new LogDTO { FunctionName = nameof(SwitchSchool), ClassName = GetType().Name, Message = $"Owner {ctx.UserId} switched to tenant {ctx.TenantId}" });
+        return Ok(ApiResponse.Ok(new
+        {
+            tenantId = ctx.TenantId,
+            tenantName,
+            roles = ctx.Roles,
+            permissions = ctx.Permissions
+        }, cid));
+    }
     /// <summary>Returns the current authenticated user's context (from the validated token).</summary>
     [HttpGet("me")]
     [Authorize]

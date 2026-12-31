@@ -3,8 +3,10 @@ namespace EduNestIO.Common.Security;
 /// <summary>Canonical role names (match database seed_reference_data).</summary>
 public static class Roles
 {
-    public const string SaaSSuperAdmin = "SaaSSuperAdmin";
-    /// <summary>Project owner. Separate from SaaSSuperAdmin; can use only the owner portal.</summary>
+    /// <summary>
+    /// The single platform role (login: superadmin). Signs in at the owner portal and can open
+    /// any school's portal, where the session acts with the SchoolAdmin permission set.
+    /// </summary>
     public const string PlatformOwner = "PlatformOwner";
     public const string SchoolAdmin = "SchoolAdmin";
     public const string Principal = "Principal";
@@ -97,6 +99,8 @@ public static class Permissions
     // Subscription billing (school side)
     public const string BillingView = "billing.view";
     public const string BillingPay = "billing.pay";
+    // Student and staff ID cards
+    public const string IdCardGenerate = "idcard.generate";
     // School access control (logins and roles)
     public const string AccessManage = "access.manage";
     // Platform

@@ -5,6 +5,9 @@ import { DocumentService } from '../../core/services/document.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { NotificationService } from '../../core/services/notification.service';
 import { TenantSettings } from '../../core/models/api.models';
+import { BrandingStore } from '../../core/services/branding.store';
+import { shrinkLogo } from '../../shared/util/photo';
+import { LogoDesignerComponent } from './logo/logo-designer.component';
 import { DocFormat, DocType } from '../../core/models/ops.models';
 
 type LoadState = 'loading' | 'success' | 'error';
@@ -24,7 +27,7 @@ const DOC_LABELS: Record<DocType, string> = { receipt: 'Fee receipt', payslip: '
 /** School settings: attendance mode, school details printed on PDFs, and the PDF format for each document. */
 @Component({
   selector: 'app-settings',
-  imports: [FormsModule],
+  imports: [FormsModule, LogoDesignerComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss'
 })
@@ -46,7 +49,38 @@ export class SettingsComponent {
   protected readonly touched = signal(false);
   protected profile = { address: '', phone: '', email: '', footer: '' };
 
+  protected readonly branding = inject(BrandingStore);
+  protected readonly logoBusy = signal(false);
+
   constructor() { this.load(); }
+
+  // ---------------- logo ----------------
+  protected onLogoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.canManage) return;
+    shrinkLogo(file).then((dataUrl) => this.saveLogo(dataUrl)).catch((e: Error) => this.notify.error(e.message));
+  }
+
+  protected removeLogo(): void { this.saveLogo(null); }
+
+  protected readonly designerOpen = signal(false);
+
+  /** PNG from the logo designer; the designer closes once it is saved. */
+  protected onDesigned(png: string): void { this.saveLogo(png, () => this.designerOpen.set(false)); }
+
+  private saveLogo(dataUrl: string | null, onSaved?: () => void): void {
+    this.logoBusy.set(true);
+    this.branding.setLogo(dataUrl).subscribe({
+      next: (r) => {
+        this.logoBusy.set(false);
+        if (r.isSuccess) { this.notify.success(dataUrl ? 'Logo saved. It now shows at the top of the portal.' : 'Logo removed.'); onSaved?.(); }
+        else this.notify.error(r.resultCodeDescription ?? 'Could not save the logo.');
+      },
+      error: (e: { error?: { resultCodeDescription?: string } }) => { this.logoBusy.set(false); this.notify.error(e?.error?.resultCodeDescription ?? 'Could not save the logo.'); }
+    });
+  }
 
   private load(): void {
     this.state.set('loading');
@@ -95,7 +129,7 @@ export class SettingsComponent {
     this.saving.set(true);
     const p = this.profile;
     this.api.save({ SchoolAddress: p.address.trim(), SchoolPhone: p.phone.trim(), SchoolEmail: p.email.trim(), DocumentFooter: p.footer.trim() }).subscribe({
-      next: (r) => { this.saving.set(false); if (r.isSuccess) { this.notify.success('School details saved. They appear on every PDF.'); this.load(); } else this.notify.error(r.resultCodeDescription ?? 'Failed.'); },
+      next: (r) => { this.saving.set(false); if (r.isSuccess) { this.notify.success('School details saved. They appear on every PDF and at the top of the portal.'); this.load(); this.branding.load(); } else this.notify.error(r.resultCodeDescription ?? 'Failed.'); },
       error: () => this.saving.set(false)
     });
   }

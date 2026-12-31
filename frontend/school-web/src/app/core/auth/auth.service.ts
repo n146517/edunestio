@@ -33,6 +33,17 @@ export class AuthService {
   changePassword(currentPassword: string, newPassword: string): Observable<ApiResponse> {
     return this.http.post<ApiResponse>(`${this.baseUrl}/change-password`, { currentPassword, newPassword });
   }
+  /** Platform owner: open a school's portal (tenantId > 0) or go back to the owner portal (0). */
+  switchSchool(tenantId: number): Observable<void> {
+    type Switched = { tenantId: number; tenantName: string | null; roles: string[]; permissions: string[] };
+    return this.http.post<ApiResponse<Switched>>(`${this.baseUrl}/switch-school`, { tenantId }).pipe(
+      map((res) => {
+        if (!res.isSuccess || !res.data) throw new Error(res.resultCodeDescription ?? 'Could not open the school');
+        this.store.applySchool(res.data);
+      })
+    );
+  }
+
   logout(): void {
     this.store.clear();
   }

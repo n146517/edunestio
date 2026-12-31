@@ -28,6 +28,28 @@
       }
     </div>
 
+    <div class="card">
+      <h2>School logo</h2>
+      <p class="muted">Shown with the school name and address at the top of the portal for everyone in your school: admin, staff, students and parents.</p>
+      <div class="logo-edit">
+        <button type="button" class="logo-edit__box" [disabled]="!canManage || logoBusy()" (click)="logoInput.click()" [title]="canManage ? 'Click to choose a logo' : ''">
+          @if (branding.branding()?.logo_url; as logo) { <img [src]="logo" alt="School logo" /> } @else { <span>🏫<br />{{ canManage ? 'Add logo' : 'No logo' }}</span> }
+        </button>
+        @if (canManage) {
+          <div class="logo-edit__acts">
+            <button type="button" class="btn btn--primary btn--sm" (click)="logoInput.click()" [disabled]="logoBusy()">{{ logoBusy() ? 'Saving…' : (branding.branding()?.logo_url ? 'Change logo' : 'Upload logo') }}</button>
+            <button type="button" class="btn btn--sm" (click)="designerOpen.set(true)" [disabled]="logoBusy()">🎨 Design a logo</button>
+            @if (branding.branding()?.logo_url) { <button type="button" class="btn btn--sm" (click)="removeLogo()" [disabled]="logoBusy()">Remove</button> }
+            <small class="muted">Upload your own PNG or JPG, or design one here in a minute. A square logo looks best.</small>
+          </div>
+        }
+        <input #logoInput type="file" accept="image/png,image/jpeg" hidden (change)="onLogoSelected($event)" />
+      </div>
+    </div>
+    @if (designerOpen()) {
+      <app-logo-designer [schoolName]="s.name" [busy]="logoBusy()" (saved)="onDesigned($event)" (closed)="designerOpen.set(false)" />
+    }
+
     <div class="ux dwrap">
       <div class="dcard">
         <h2>School details on documents</h2>

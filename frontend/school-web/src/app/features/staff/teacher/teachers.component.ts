@@ -8,6 +8,7 @@ import { AcademicService } from '../../academic/data/academic.service';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
+import { shrinkPhoto } from '../../../shared/util/photo';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { SchoolClass, Section, Subject } from '../../../core/models/api.models';
 import { TeacherDetail, TeacherPage, TeacherRow, TeacherStatus, TeacherUpsert } from '../../../core/models/school.models';
@@ -198,7 +199,37 @@ export class TeachersComponent {
   }
 
   // ---------------- detail ----------------
-  protected view(id: number): void { this.api.get(id).subscribe((t) => this.detail.set(t)); }
+  protected view(id: number): void {
+    this.photo.set(null);
+    this.api.get(id).subscribe((t) => this.detail.set(t));
+    this.api.photo(id).subscribe({ next: (p) => this.photo.set(p), error: () => undefined });
+  }
+
+  // ---------------- photo (also printed on the staff ID card) ----------------
+  protected readonly photo = signal<string | null>(null);
+  protected readonly photoBusy = signal(false);
+
+  protected onPhotoSelected(t: TeacherDetail, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    shrinkPhoto(file).then((dataUrl) => this.savePhoto(t, dataUrl)).catch((e: Error) => this.notify.error(e.message));
+  }
+
+  protected removePhoto(t: TeacherDetail): void { this.savePhoto(t, null); }
+
+  private savePhoto(t: TeacherDetail, dataUrl: string | null): void {
+    this.photoBusy.set(true);
+    this.api.setPhoto(t.teacher_id, dataUrl).subscribe({
+      next: (r) => {
+        this.photoBusy.set(false);
+        if (r.isSuccess) { this.photo.set(dataUrl); this.notify.success(dataUrl ? 'Photo saved.' : 'Photo removed.'); }
+        else this.notify.error(r.resultCodeDescription ?? 'Could not save the photo.');
+      },
+      error: (e: { error?: { resultCodeDescription?: string } }) => { this.photoBusy.set(false); this.notify.error(e?.error?.resultCodeDescription ?? 'Could not save the photo.'); }
+    });
+  }
 
   protected timetableCell(t: TeacherDetail, day: number): TeacherDetail['timetable'] { return t.timetable.filter((x) => x.day_of_week === day); }
   protected activeDays(t: TeacherDetail): number[] { return [1, 2, 3, 4, 5, 6].filter((d) => this.timetableCell(t, d).length > 0); }

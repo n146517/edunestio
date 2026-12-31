@@ -41,4 +41,14 @@ public sealed class TeacherController : BaseApiController
     [HttpDelete("{id:long}")]
     [RequirePermission(Permissions.TeacherManage)]
     public ActionResult Delete(long id) => Map(_bl.Delete(CurrentUser.TenantId, id));
+
+    /// <summary>The staff member's photo (data URL or null). Also printed on the staff ID card.</summary>
+    [HttpGet("{id:long}/photo")]
+    [RequirePermission(Permissions.TeacherView)]
+    public ActionResult Photo(long id) => Map(new IdCardBL().StaffPhoto(CurrentUser.TenantId, id));
+
+    /// <summary>Sets (JPG/PNG data URL) or removes (null) the staff member's photo.</summary>
+    [HttpPut("{id:long}/photo")]
+    [RequirePermission(Permissions.TeacherManage)]
+    public ActionResult SetPhoto(long id, [FromBody] IdCardPhotoVO vo) => Map(new IdCardBL().SetPhoto(CurrentUser.TenantId, "staff", id, vo.PhotoUrl));
 }

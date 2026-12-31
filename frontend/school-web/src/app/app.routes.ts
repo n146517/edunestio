@@ -8,6 +8,7 @@ import { attendanceRoutes } from './features/attendance/attendance.routes';
 import { feesRoutes } from './features/fees/fees.routes';
 import { holidaysRoutes } from './features/holidays/holidays.routes';
 import { transportRoutes } from './features/transport/transport.routes';
+import { idCardsRoutes } from './features/id-cards/id-cards.routes';
 import { dashboardRoutes } from './features/dashboard/dashboard.routes';
 import { examsRoutes } from './features/exams/exams.routes';
 import { leaveRoutes } from './features/leave/leave.routes';
@@ -57,6 +58,7 @@ export const routes: Routes = [
       ...feesRoutes,
       ...holidaysRoutes,
       ...transportRoutes,
+      ...idCardsRoutes,
       ...dashboardRoutes,
       ...examsRoutes,
       ...leaveRoutes,

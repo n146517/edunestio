@@ -16,6 +16,33 @@ public class SettingsBL
         finally { ReleaseDBObject(da); }
     }
 
+    /// <summary>Largest accepted logo (data URL length). The Settings screen shrinks logos to about 400 px first.</summary>
+    public const int MaxLogoChars = 700_000;
+
+    /// <summary>School name, address, phone, email and logo shown in the portal header.</summary>
+    public DbResult Branding(int tenantId)
+    {
+        SettingsDA? da = null;
+        try { da = Da(); return da.Branding(tenantId); }
+        finally { ReleaseDBObject(da); }
+    }
+
+    /// <summary>Sets (PNG/JPEG data URL) or removes (null) the school logo.</summary>
+    public DbResult SetLogo(int tenantId, string? logoUrl)
+    {
+        var logo = string.IsNullOrWhiteSpace(logoUrl) ? null : logoUrl.Trim();
+        if (logo is not null)
+        {
+            if (logo.Length > MaxLogoChars)
+                return new DbResult { result_code = (int)Common.ResultCodes.VALIDATION_ERROR, message = "The logo is too large. Please use a smaller image." };
+            if (Documents.IdCardPdf.DecodePhoto(logo) is null)
+                return new DbResult { result_code = (int)Common.ResultCodes.VALIDATION_ERROR, message = "Please upload a PNG or JPG logo." };
+        }
+        SettingsDA? da = null;
+        try { da = Da(); return da.SetLogo(tenantId, logo); }
+        finally { ReleaseDBObject(da); }
+    }
+
     public DbResult Save(int tenantId, SettingsVO vo)
     {
         SettingsDA? da = null;

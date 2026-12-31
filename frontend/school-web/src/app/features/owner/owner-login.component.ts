@@ -67,7 +67,7 @@ import { environment } from '../../../environments/environment';
               <div class="demo__head"><b>Development login</b><small>Click to fill · password <code>Demo&#64;12345</code></small></div>
               <div class="demo__grid">
                 <button type="button" class="demo__item demo__item--on" (click)="fillDemo()">
-                  <span class="demo__ic">🏢</span><span class="demo__t"><b>Platform owner</b><small>platform.owner</small></span>
+                  <span class="demo__ic">🏢</span><span class="demo__t"><b>Platform owner</b><small>superadmin</small></span>
                 </button>
               </div>
             </div>
@@ -96,7 +96,7 @@ export class OwnerLoginComponent {
     return this.submitted() && (f === 'u' ? !this.username.trim() : !this.password);
   }
 
-  protected fillDemo(): void { this.username = 'platform.owner'; this.password = 'Demo@12345'; this.error.set(''); }
+  protected fillDemo(): void { this.username = 'superadmin'; this.password = 'Demo@12345'; this.error.set(''); }
 
   protected submit(): void {
     if (this.busy()) return;

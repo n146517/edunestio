@@ -13,7 +13,7 @@ namespace EduNestIO.WebServices.RestAPI.Middleware;
 /// </summary>
 public sealed class SubscriptionGateMiddleware
 {
-    private static readonly string[] Exempt = { "/api/auth", "/api/billing", "/api/inbox", "/api/owner", "/api/public", "/api/status" };
+    private static readonly string[] Exempt = { "/api/auth", "/api/billing", "/api/inbox", "/api/owner", "/api/public", "/api/status", "/api/settings/branding" };
     private static readonly JsonSerializerSettings Json = new() { ContractResolver = new CamelCasePropertyNamesContractResolver() };
     private readonly RequestDelegate _next;
     public SubscriptionGateMiddleware(RequestDelegate next) => _next = next;
@@ -25,7 +25,8 @@ public sealed class SubscriptionGateMiddleware
             && !Exempt.Any(e => path.StartsWith(e, StringComparison.OrdinalIgnoreCase)))
         {
             var tenant = int.TryParse(ctx.User.FindFirst("tenant_id")?.Value, out var t) ? t : 0;
-            if (tenant > 0)
+            // The platform owner viewing a school is never restricted.
+            if (tenant > 0 && !ctx.User.IsInRole(EduNestIO.Common.Security.Roles.PlatformOwner))
             {
                 var restricted = false;
                 try { restricted = BillingBL.Gate(tenant).Restricted; }

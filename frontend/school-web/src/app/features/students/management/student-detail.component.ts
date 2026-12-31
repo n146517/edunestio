@@ -11,6 +11,7 @@ import { UpcomingHolidaysComponent } from '../../holidays/ui/upcoming-holidays.c
 import { NotificationService } from '../../../core/services/notification.service';
 import { AttendanceHistoryRow, Enrollment, SchoolClass, Section, StudentDetail, StudentUpsert } from '../../../core/models/api.models';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
+import { shrinkPhoto } from '../../../shared/util/photo';
 
 type LoadState = 'loading' | 'success' | 'error';
 
@@ -437,22 +438,15 @@ export class StudentDetailComponent {
     this.editSection.set(null);
   }
 
-  /** Read an image file as a data URL into the PhotoUrl field (client-side preview/store). */
+  /** The chosen image is shrunk to a passport-size JPEG (also used on ID cards) before it is saved. */
   protected onPhotoSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      this.notify.error('Please choose an image file.');
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      this.notify.error('Image is too large. Max 2 MB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => { this.form.PhotoUrl = String(reader.result ?? ''); };
-    reader.readAsDataURL(file);
+    shrinkPhoto(file)
+      .then((dataUrl) => { this.form.PhotoUrl = dataUrl; })
+      .catch((e: Error) => this.notify.error(e.message));
   }
 
   protected clearPhoto(): void {
@@ -524,7 +518,9 @@ export class StudentDetailComponent {
 
     const body = this.buildUpsert(s);
     this.sectionBusy.set(true);
-    this.api.update(s.student_id, body).subscribe({
+    // The photo popup saves only the photo (this is also the only way to remove one).
+    const req = section === 'photo' ? this.api.setPhoto(s.student_id, this.form.PhotoUrl || null) : this.api.update(s.student_id, body);
+    req.subscribe({
       next: (res) => {
         this.sectionBusy.set(false);
         if (res.isSuccess) {

@@ -26,8 +26,8 @@ public class DevSeedBL
             da = (UserDA)GetDBObject(DAType.User)!;
 
 
-            // Platform owner = developer: the single account for the owner portal (owner portal only, no school login).
-            SeedOne(da, 0, "platform.owner", "owner@edunest.local", "Platform Owner", demoPassword, new[] { Roles.PlatformOwner });
+            // Platform owner (superadmin): the single platform account. Signs in at the owner portal and can open any school's portal.
+            SeedOne(da, 0, "superadmin", "owner@edunest.local", "Super Admin", demoPassword, new[] { Roles.PlatformOwner });
             // Tenant 1 (Riverdale) admin + teacher
             SeedOne(da, 1, "riverdale.admin", "admin@riverdale.local", "Riverdale Admin", demoPassword,
                 new[] { Roles.SchoolAdmin });

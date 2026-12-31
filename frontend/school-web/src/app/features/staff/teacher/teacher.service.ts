@@ -23,6 +23,14 @@ export class TeacherService {
     return this.http.get<ApiResponse<TeacherDetail>>(`${this.base}/${id}`).pipe(map((r) => r.data));
   }
   save(body: TeacherUpsert): Observable<ApiResponse> { return this.http.post<ApiResponse>(this.base, body); }
+  /** Staff photo as a data URL, or null when none is set. */
+  photo(id: number): Observable<string | null> {
+    return this.http.get<ApiResponse<{ photo_url: string | null }>>(`${this.base}/${id}/photo`).pipe(map((r) => r.data?.photo_url ?? null));
+  }
+  /** photoUrl = data:image/jpeg;base64,... or null to remove. */
+  setPhoto(id: number, photoUrl: string | null): Observable<ApiResponse> {
+    return this.http.put<ApiResponse>(`${this.base}/${id}/photo`, { PhotoUrl: photoUrl });
+  }
   setStatus(teacherId: number, status: string, reason: string | null): Observable<ApiResponse> {
     return this.http.post<ApiResponse>(`${this.base}/status`, { TeacherId: teacherId, Status: status, Reason: reason });
   }

@@ -36,7 +36,8 @@ public static class DBManagerDA
         Transport = 18,
         Billing = 19,
         Access = 20,
-        Onboarding = 21
+        Onboarding = 21,
+        IdCard = 22
     }
 
     public static DBBase? GetDBObject(DAType type, string connectionName = "")
@@ -64,6 +65,7 @@ public static class DBManagerDA
             DAType.Billing    => new BillingDA(connectionName),
             DAType.Access     => new AccessDA(connectionName),
             DAType.Onboarding => new OnboardingDA(connectionName),
+            DAType.IdCard     => new IdCardDA(connectionName),
             _ => null
         };
         return db;

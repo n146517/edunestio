@@ -24,14 +24,14 @@ import { subChip } from '../billing/billing.util';
         @if (x.overdue_count > 0) {
           <div class="alert alert--warn" style="margin-bottom:1rem"><b>{{ x.overdue_count }} school(s) have overdue payments</b> (outstanding {{ x.outstanding | money }}). See the list below.</div>
         }
-        <div class="kpis kpis--5">
+        <div class="kpis kpis--5 kpis--compact">
           <a class="kpi kpi--blue" routerLink="/owner/schools"><span class="kpi__ic">🏫</span><div><small>Schools</small><b>{{ x.schools_total }}</b><em>{{ x.schools_no_plan }} without a plan</em></div></a>
           <a class="kpi kpi--green" routerLink="/owner/schools" [queryParams]="{ status: 'Active' }"><span class="kpi__ic">✅</span><div><small>Active</small><b>{{ x.active }}</b><em>{{ x.trial }} on trial</em></div></a>
           <a class="kpi kpi--amber" routerLink="/owner/schools" [queryParams]="{ status: 'Grace' }"><span class="kpi__ic">⏳</span><div><small>In grace period</small><b>{{ x.grace }}</b><em>payment overdue</em></div></a>
           <a class="kpi kpi--red" routerLink="/owner/schools" [queryParams]="{ status: 'Expired' }"><span class="kpi__ic">⛔</span><div><small>Expired</small><b>{{ x.expired }}</b><em>access restricted</em></div></a>
           <a class="kpi kpi--slate" routerLink="/owner/schools" [queryParams]="{ status: 'Disabled' }"><span class="kpi__ic">🔒</span><div><small>Logins disabled</small><b>{{ x.schools_disabled }}</b><em>by you</em></div></a>
         </div>
-        <div class="kpis kpis--sm">
+        <div class="kpis kpis--sm kpis--compact">
           <div class="kpi kpi--teal"><span class="kpi__ic">💰</span><div><small>Collected this month</small><b>{{ x.collected_this_month | money }}</b><em>{{ x.collected_this_year | money }} this year</em></div></div>
           <div class="kpi kpi--red"><span class="kpi__ic">🧾</span><div><small>Outstanding</small><b>{{ x.outstanding | money }}</b><em>{{ x.overdue_count }} overdue invoice(s)</em></div></div>
           <div class="kpi kpi--violet"><span class="kpi__ic">📈</span><div><small>Monthly recurring (est.)</small><b>{{ x.monthly_recurring_estimate | money }}</b><em>yearly plans counted per month</em></div></div>

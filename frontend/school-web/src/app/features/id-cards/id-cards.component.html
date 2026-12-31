@@ -1,0 +1,141 @@
+<div class="ux">
+  <header class="fx-head">
+    <div>
+      <h1>ID Cards</h1>
+      <p>Make printable ID cards for students and staff. Pick a few people or print a whole class at once, choose a design, then print the PDF.</p>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button type="button" [class.on]="kind() === 'student'" (click)="setKind('student')">Student ID cards</button>
+    <button type="button" [class.on]="kind() === 'staff'" (click)="setKind('staff')">Staff ID cards</button>
+  </div>
+
+  <article class="card">
+    <div class="card__head">
+      <div><h3>1. Choose a card design</h3><p class="muted">Click a design to use it. "Preview" opens a sample card.</p></div>
+    </div>
+    <div class="formats">
+      @for (f of formats(); track f.key) {
+        <div class="fmt" role="button" tabindex="0" [class.on]="format === f.key" (click)="pickFormat(f.key)" (keydown.enter)="pickFormat(f.key)">
+          <div class="mini" [class.mini--landscape]="f.orientation === 'landscape'" [class.mini--portrait]="f.orientation === 'portrait'">
+            <div [style.background]="f.key === 'minimal' ? '#fff' : f.primary" [style.border-bottom]="'2px solid ' + f.accent"></div>
+            <div>
+              <div class="mini__ph" [style.border]="'1px solid ' + f.accent"></div>
+              <div class="mini__ln"></div><div class="mini__ln" style="width:60%"></div>
+            </div>
+          </div>
+          <b>{{ f.label }}</b>
+          <small>{{ f.description }}</small>
+          <button type="button" class="btn btn--sm fmt__pv" (click)="preview(f, $event)" [disabled]="busy()">Preview</button>
+        </div>
+      }
+    </div>
+    <div class="opts">
+      <label>Print on
+        <select [(ngModel)]="layout">
+          <option value="sheet">A4 paper (several cards per page, cut out)</option>
+          <option value="card">ID card printer (one card per page)</option>
+        </select>
+      </label>
+      <label>Valid till (optional)
+        <input type="text" [(ngModel)]="validTill" maxlength="40" placeholder="e.g. 31 Mar 2027 or Session 2026-27" />
+      </label>
+      <label>Signature label
+        <input type="text" [(ngModel)]="signatureLabel" maxlength="30" placeholder="Principal" />
+      </label>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card__head">
+      <div>
+        <h3>2. Pick {{ kind() === 'student' ? 'students' : 'staff' }}</h3>
+        <p class="muted">Tick people to print only them, or use "Print all" to print everyone in the list.</p>
+      </div>
+    </div>
+    <div class="filters">
+      @if (kind() === 'student') {
+        <label>Class
+          <select [(ngModel)]="classId" (ngModelChange)="onClassChange()">
+            <option [ngValue]="null">All classes</option>
+            @for (c of options().classes; track c.class_id) { <option [ngValue]="c.class_id">{{ c.name }}</option> }
+          </select>
+        </label>
+        <label>Section
+          <select [(ngModel)]="sectionId" (ngModelChange)="load()" [disabled]="!classId || !sections().length">
+            <option [ngValue]="null">All sections</option>
+            @for (s of sections(); track s.section_id) { <option [ngValue]="s.section_id">{{ s.name }}</option> }
+          </select>
+        </label>
+      } @else {
+        <label>Position
+          <select [(ngModel)]="positionId" (ngModelChange)="load()">
+            <option [ngValue]="null">All staff</option>
+            @for (p of options().positions; track p.position_id) { <option [ngValue]="p.position_id">{{ p.name }}</option> }
+          </select>
+        </label>
+      }
+      <label>Search
+        <input type="search" [(ngModel)]="search" (keyup.enter)="load()" [placeholder]="kind() === 'student' ? 'Name or admission no.' : 'Name or employee code'" />
+      </label>
+      <div class="filters__btns"><button type="button" class="btn" (click)="load()">Search</button></div>
+    </div>
+
+    @if (missingPhotos() > 0 && !loading()) {
+      <p class="warn">{{ missingPhotos() }} of {{ people().length }} have no photo. Their card shows initials instead. Use "Add photo" to upload one.</p>
+    }
+
+    <input #photoInput type="file" accept="image/jpeg,image/png" hidden (change)="onPhotoFile($event)" />
+
+    @if (loading()) {
+      <div class="skeleton">Loading…</div>
+    } @else if (!people().length) {
+      <div class="empty"><div class="empty__ic">🪪</div><p>Nobody matches these filters.</p></div>
+    } @else {
+      <div class="tablewrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="w"><input type="checkbox" [checked]="allChecked()" (change)="toggleAll()" aria-label="Select all" /></th>
+              <th>Name</th>
+              <th>{{ kind() === 'student' ? 'Admission no.' : 'Employee code' }}</th>
+              <th>{{ kind() === 'student' ? 'Class' : 'Designation' }}</th>
+              <th>Photo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of people(); track p.id) {
+              <tr [class.row-pick]="selected().has(p.id)">
+                <td class="w"><input type="checkbox" [checked]="selected().has(p.id)" (change)="toggle(p.id)" [attr.aria-label]="'Select ' + p.name" /></td>
+                <td><b>{{ p.name }}</b></td>
+                <td>{{ p.code }}</td>
+                <td>{{ p.detail || '—' }}</td>
+                <td>
+                  <span class="ph">
+                    @if (p.hasPhoto) {
+                      <span class="ph__ok">✓ Photo</span>
+                      <button type="button" class="btn btn--sm" (click)="choosePhoto(p, photoInput)">Change</button>
+                      <button type="button" class="btn btn--sm" (click)="removePhoto(p)">Remove</button>
+                    } @else {
+                      <span class="ph__no">No photo</span>
+                      <button type="button" class="btn btn--sm" (click)="choosePhoto(p, photoInput)">Add photo</button>
+                    }
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </article>
+
+  <div class="bar">
+    <p>{{ selectedCount() }} selected · {{ people().length }} in list</p>
+    <div class="row-gap">
+      <button type="button" class="btn" (click)="print(true)" [disabled]="busy() || !selectedCount()">🖨 Print selected ({{ selectedCount() }})</button>
+      <button type="button" class="btn btn--primary" (click)="print(false)" [disabled]="busy() || !people().length">{{ busy() ? 'Creating PDF…' : '🖨 Print all (' + people().length + ')' }}</button>
+    </div>
+  </div>
+</div>

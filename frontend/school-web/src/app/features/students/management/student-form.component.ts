@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StudentService } from '../data/student.service';
 import { AcademicService } from '../../academic/data/academic.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { shrinkPhoto } from '../../../shared/util/photo';
 import {
   AcademicYear,
   SchoolClass,
@@ -105,7 +106,11 @@ export class StudentFormComponent {
     });
   }
 
+  /** True when the loaded student already had a photo (to detect "Remove"). */
+  private hadPhoto = false;
+
   private populate(s: StudentDetail): void {
+    this.hadPhoto = !!s.photo_url;
     this.admissionNumber.set(s.admission_number);
     if (s.class_id) {
       this.academic.listSections(s.class_id).subscribe((sec) => this.sections.set(sec));
@@ -138,6 +143,22 @@ export class StudentFormComponent {
       PostalCode: s.postal_code ?? '',
       Country: s.country ?? ''
     });
+  }
+
+  /** Opens from the photo box / button; the chosen file is shrunk to a passport-size JPEG. */
+  protected onPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    shrinkPhoto(file)
+      .then((dataUrl) => { this.form.controls.PhotoUrl.setValue(dataUrl); this.form.controls.PhotoUrl.markAsDirty(); })
+      .catch((e: Error) => this.notify.error(e.message));
+  }
+
+  protected clearPhoto(): void {
+    this.form.controls.PhotoUrl.setValue('');
+    this.form.controls.PhotoUrl.markAsDirty();
   }
 
   protected onClassChange(): void {
@@ -197,6 +218,8 @@ export class StudentFormComponent {
       next: (res) => {
         this.saving.set(false);
         if (res.isSuccess) {
+          // A normal update keeps the old photo when none is sent, so a removed photo is cleared separately.
+          if (id && this.hadPhoto && !v.PhotoUrl) this.api.setPhoto(id, null).subscribe({ error: () => this.notify.error('The photo could not be removed.') });
           this.notify.success(id ? 'Student updated.' : 'Student admitted.');
           const newId = id ?? (res.data as { student_id?: number } | null)?.student_id;
           void this.router.navigate(newId ? ['/students', newId] : ['/students']);

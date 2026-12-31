@@ -72,7 +72,7 @@ public class AuthBL
                 FailureMessage = isOwner ? "This account signs in at the owner portal (/owner/login), not the school sign-in." : "This portal is for the platform owner only. School users should use the school sign-in.";
                 return (ResultCodes.FORBIDDEN, null);
             }
-            if (!roleNames.Contains(Roles.SaaSSuperAdmin) && string.Equals(u.Value<string>("tenant_status"), "Suspended", StringComparison.OrdinalIgnoreCase))
+            if (!isOwner && string.Equals(u.Value<string>("tenant_status"), "Suspended", StringComparison.OrdinalIgnoreCase))
             {
                 var note = u.Value<string>("access_note");
                 FailureMessage = "Access for this school has been disabled." + (string.IsNullOrWhiteSpace(note) ? " Please contact the platform administrator." : " Reason: " + note);
@@ -130,6 +130,26 @@ public class AuthBL
             var (hash, salt) = PasswordHasher.Hash(next);
             var r = da.SetPassword(tenantId, userId, hash, salt);
             return r.result_code == 0 ? null : (r.message ?? "Could not change the password.");
+        }
+        finally { ReleaseDBObject(da); }
+    }
+    /// <summary>
+    /// Platform owner opens a school's portal (tenantId &gt; 0) or returns to the owner portal (0).
+    /// The choice is stored on the caller's own session and audited in the database. Returns the
+    /// refreshed context and the school name, or an error message the user may see.
+    /// </summary>
+    public (UserContext? Context, string? TenantName, string? Error) SwitchSchool(string token, int tenantId, string? correlationId)
+    {
+        AuthDA? da = null;
+        try
+        {
+            da = (AuthDA)GetDBObject(DAType.Auth)!;
+            var env = da.SessionSetTenant(token, tenantId, correlationId);
+            if (env.result_code != 0) return (null, null, env.message ?? "Could not open the school.");
+            var tenantName = (env.data as JObject)?.Value<string>("tenant_name");
+            InvalidateToken(token);
+            var ctx = ValidateTokenFromDb(token);
+            return ctx is null ? (null, null, "Session expired. Please sign in again.") : (ctx, tenantName, null);
         }
         finally { ReleaseDBObject(da); }
     }

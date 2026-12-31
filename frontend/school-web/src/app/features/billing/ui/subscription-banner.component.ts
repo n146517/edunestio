@@ -41,7 +41,7 @@ export class SubscriptionBannerComponent {
   protected readonly msg = signal<BannerMsg | null>(null);
 
   constructor() {
-    if (!this.auth.hasPermission('billing.view') || !this.auth.tenantId() || this.auth.hasRole('SaaSSuperAdmin')) return;
+    if (!this.auth.hasPermission('billing.view') || !this.auth.tenantId() || this.auth.hasRole('PlatformOwner')) return;
     this.refresh();
     const t = setInterval(() => this.refresh(), 300000);
     inject(DestroyRef).onDestroy(() => clearInterval(t));

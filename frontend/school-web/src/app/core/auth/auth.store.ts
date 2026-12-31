@@ -44,10 +44,21 @@ export class AuthStore {
     return this._auth()?.token ?? null;
   }
 
+  /** True for the platform owner (superadmin). */
+  readonly isOwner = computed(() => (this._auth()?.roles ?? []).includes('PlatformOwner'));
+  /** True while the platform owner has a school's portal open. */
+  readonly isOwnerInSchool = computed(() => this.isOwner() && (this._auth()?.tenantId ?? 0) > 0);
+
   hasPermission(permission: string): boolean {
     const a = this._auth();
     if (!a) return false;
-    return a.roles.includes('SaaSSuperAdmin') || a.permissions.includes(permission);
+    return a.permissions.includes(permission);
+  }
+
+  /** Applies the school the owner switched to (same token, new tenant/roles/permissions). */
+  applySchool(s: { tenantId: number; tenantName: string | null; roles: string[]; permissions: string[] }): void {
+    const a = this._auth();
+    if (a) this.set({ ...a, tenantId: s.tenantId, tenantName: s.tenantName, roles: s.roles, permissions: s.permissions });
   }
 
   hasRole(role: string): boolean {

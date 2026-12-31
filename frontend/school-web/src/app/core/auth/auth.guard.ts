@@ -54,7 +54,7 @@ export function anyPermissionGuard(...permissions: string[]): CanActivateFn {
 export const homeRedirectGuard: CanActivateFn = () => {
   const store = inject(AuthStore);
   const router = inject(Router);
-  if (store.hasRole('PlatformOwner')) return router.createUrlTree(['/owner']);
+  if (store.isOwner() && !store.isOwnerInSchool()) return router.createUrlTree(['/owner']);
   const sid = store.studentId();
   if (store.isStudentOrGuardian() && sid) {
     return router.createUrlTree(['/students', sid]);
@@ -72,7 +72,7 @@ export const dashboardGuard: CanActivateFn = () => {
   if (!store.isAuthenticated()) {
     return router.createUrlTree(['/login']);
   }
-  if (store.hasRole('PlatformOwner')) return router.createUrlTree(['/owner']);
+  if (store.isOwner() && !store.isOwnerInSchool()) return router.createUrlTree(['/owner']);
   const sid = store.studentId();
   if (store.isStudentOrGuardian() && sid) {
     return router.createUrlTree(['/students', sid]);

@@ -27,6 +27,22 @@ public sealed class SettingsController : BaseApiController
     [RequirePermission(Permissions.SettingsManage)]
     public ActionResult Save([FromBody] SettingsVO vo) => Map(_bl.Save(CurrentUser.TenantId, vo));
 
+    /// <summary>
+    /// School name, address, phone, email and logo for the portal header. Any signed-in user of the
+    /// school may read it (admin, staff, students, guardians); it holds nothing private.
+    /// </summary>
+    [HttpGet("branding")]
+    public ActionResult Branding()
+    {
+        if (CurrentUser.TenantId <= 0) return NotFound(ApiResponse.Fail(ResultCodes.NOT_FOUND, "No school selected.", Cid));
+        return Map(_bl.Branding(CurrentUser.TenantId));
+    }
+
+    /// <summary>Upload (PNG/JPEG data URL) or remove (null) the school logo.</summary>
+    [HttpPut("logo")]
+    [RequirePermission(Permissions.SettingsManage)]
+    public ActionResult SetLogo([FromBody] LogoVO vo) => Map(_bl.SetLogo(CurrentUser.TenantId, vo.LogoUrl));
+
     /// <summary>The available PDF formats.</summary>
     [HttpGet("formats")]
     [RequirePermission(Permissions.SettingsView)]

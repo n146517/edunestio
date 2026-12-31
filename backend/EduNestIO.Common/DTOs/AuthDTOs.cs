@@ -27,6 +27,11 @@ public class LoginResultDTO
     public List<string> Permissions { get; set; } = new();
 }
 
+/// <summary>Platform owner picks a school to open (0 = back to the owner portal).</summary>
+public class SwitchSchoolVO
+{
+    public int TenantId { get; set; }
+}
 /// <summary>Signed-in user changes their own password.</summary>
 public class ChangePasswordVO
 {

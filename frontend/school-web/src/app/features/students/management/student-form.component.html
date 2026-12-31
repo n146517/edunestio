@@ -47,9 +47,20 @@
               @for (b of bloodGroups; track b) { <option [value]="b">{{ b }}</option> }
             </select>
           </label>
-          <label>Photo URL
-            <input type="text" formControlName="PhotoUrl" placeholder="https://…" />
-          </label>
+          <div class="photo-field">
+            <span class="photo-field__lbl">Photo</span>
+            <div class="photo-field__row">
+              <button type="button" class="photo-field__box" (click)="photoInput.click()" title="Click to choose a photo">
+                @if (form.controls.PhotoUrl.value) { <img [src]="form.controls.PhotoUrl.value" alt="Student photo" /> } @else { <span>📷<br />Add photo</span> }
+              </button>
+              <div class="photo-field__acts">
+                <button type="button" class="btn-photo" (click)="photoInput.click()">{{ form.controls.PhotoUrl.value ? 'Change photo' : 'Choose photo' }}</button>
+                @if (form.controls.PhotoUrl.value) { <button type="button" class="btn-photo btn-photo--ghost" (click)="clearPhoto()">Remove</button> }
+                <small>JPG or PNG. It is cropped to passport size automatically.</small>
+              </div>
+              <input #photoInput type="file" accept="image/jpeg,image/png" hidden (change)="onPhotoSelected($event)" />
+            </div>
+          </div>
         </div>
       </div>
 
